@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -172,6 +171,8 @@ class _DetailBakatPageState extends State<DetailBakatPage> {
       return Icons.translate;
     } else if (namaBakat.contains('public speaking')) {
       return Icons.record_voice_over;
+    } else if (namaBakat.contains('musik') || namaBakat.contains('alat musik')) {
+      return Icons.piano;
     }
 
     return Icons.star_rounded;
@@ -230,405 +231,490 @@ class _DetailBakatPageState extends State<DetailBakatPage> {
   }
 
   // ==========================================
+  // AJUKAN BAKAT LANGSUNG DARI HALAMAN INI
+  // ==========================================
+
+  bool _isSubmitting = false;
+
+  Future<void> _ajukanBakatIni(dynamic idBakat, String namaBakat) async {
+    final user = supabase.auth.currentUser;
+    if (user == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Silakan login terlebih dahulu.')),
+      );
+      return;
+    }
+
+    setState(() {
+      _isSubmitting = true;
+    });
+
+    try {
+      final siswa = await supabase
+          .from('siswa')
+          .select('id_siswa')
+          .eq('user_id', user.id)
+          .maybeSingle();
+
+      if (siswa == null) {
+        throw Exception('Data siswa tidak ditemukan.');
+      }
+
+      await supabase.from('pengajuan_bakat').insert({
+        'id_siswa': siswa['id_siswa'],
+        'id_bakat': idBakat,
+        'status': 'Menunggu',
+      });
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Bakat "$namaBakat" berhasil diajukan!'),
+          backgroundColor: Colors.green,
+        ),
+      );
+
+      setState(() {
+        _isSubmitting = false;
+        futureBakat = ambilDetailBakat();
+      });
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        _isSubmitting = false;
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Gagal mengajukan bakat: $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  }
+
+  // ==========================================
   // BUILD HALAMAN
   // ==========================================
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.black,
-      body: SafeArea(
-        child: Center(
-          child: Container(
-            width: 320,
-            height: 680,
-            margin: const EdgeInsets.all(16),
-            clipBehavior: Clip.hardEdge,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(40),
-            ),
-            child: Scaffold(
-              backgroundColor: const Color(0xFFF8F9FC),
-              appBar: AppBar(
-                backgroundColor: Colors.white,
-                elevation: 0,
-                leading: IconButton(
-                  icon: const Icon(
-                    Icons.arrow_back_ios_new,
-                    size: 20,
-                    color: Color(0xFF1A1A2E),
-                  ),
-                  onPressed: () => Navigator.pop(context),
+      backgroundColor: const Color(0xFFF8F9FC),
+      appBar: AppBar(
+        backgroundColor: Colors.white,
+        elevation: 0,
+        leading: IconButton(
+          icon: const Icon(
+            Icons.arrow_back_ios_new,
+            size: 20,
+            color: Color(0xFF1A1A2E),
+          ),
+          onPressed: () => Navigator.pop(context),
+        ),
+        title: const Text(
+          'Detail Bakat',
+          style: TextStyle(
+            color: Color(0xFF1A1A2E),
+            fontWeight: FontWeight.w600,
+            fontSize: 18,
+          ),
+        ),
+        centerTitle: true,
+      ),
+
+      body: FutureBuilder<Map<String, dynamic>>(
+        future: futureBakat,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(
+              child: CircularProgressIndicator(color: purple),
+            );
+          }
+
+          if (snapshot.hasError) {
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(
+                      Icons.error_outline,
+                      color: Colors.red,
+                      size: 45,
+                    ),
+                    const SizedBox(height: 12),
+                    const Text(
+                      'Gagal mengambil detail bakat',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        color: darkPurple,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      '${snapshot.error}',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: Colors.black54,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: purple,
+                        foregroundColor: Colors.white,
+                      ),
+                      onPressed: cobaLagi,
+                      child: const Text('Coba Lagi'),
+                    ),
+                  ],
                 ),
-                title: const Text(
-                  'Detail Bakat',
-                  style: TextStyle(
-                    color: Color(0xFF1A1A2E),
-                    fontWeight: FontWeight.w600,
-                    fontSize: 18,
-                  ),
-                ),
-                centerTitle: true,
               ),
+            );
+          }
 
-              body: FutureBuilder<Map<String, dynamic>>(
-                future: futureBakat,
-                builder: (context, snapshot) {
-                  if (snapshot.connectionState ==
-                      ConnectionState.waiting) {
-                    return const Center(
-                      child: CircularProgressIndicator(
+          if (!snapshot.hasData) {
+            return const Center(
+              child: Text('Data bakat tidak ditemukan'),
+            );
+          }
+
+          final data = snapshot.data!;
+
+          final nama = data['nama_bakat']?.toString() ?? '-';
+          final kategori = data['kategori']?.toString() ?? '-';
+          final deskripsi = data['deskripsi']?.toString() ?? '-';
+          final status =
+              data['status_pengajuan']?.toString() ?? 'Belum diajukan';
+          final rekomendasi = data['rekomendasi']?.toString() ?? '';
+          final tanggalPengajuan =
+              data['tanggal_pengajuan']?.toString() ?? '';
+
+          return SingleChildScrollView(
+            physics: const BouncingScrollPhysics(),
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // ILUSTRASI BAKAT
+                Container(
+                  height: 180,
+                  width: double.infinity,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFEDEBFF),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Center(
+                    child: Icon(
+                      pilihIcon(nama),
+                      size: 85,
+                      color: purple,
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 20),
+
+                // NAMA BAKAT DAN STATUS
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        nama,
+                        style: const TextStyle(
+                          fontSize: 22,
+                          fontWeight: FontWeight.bold,
+                          color: darkPurple,
+                        ),
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: backgroundStatus(status),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(
+                        status,
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: warnaStatus(status),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+
+                const SizedBox(height: 12),
+
+                // DESKRIPSI
+                Text(
+                  deskripsi,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    color: Colors.black54,
+                    height: 1.5,
+                  ),
+                ),
+
+                if (tanggalPengajuan.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  Text(
+                    'Tanggal pengajuan: $tanggalPengajuan',
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: Colors.black45,
+                    ),
+                  ),
+                ],
+
+                const SizedBox(height: 24),
+
+                // KATEGORI
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: const Color(0xFFEAEAF2),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.category_outlined,
                         color: purple,
+                        size: 24,
                       ),
-                    );
-                  }
-
-                  if (snapshot.hasError) {
-                    return Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(20),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            const Icon(
-                              Icons.error_outline,
-                              color: Colors.red,
-                              size: 45,
-                            ),
-                            const SizedBox(height: 12),
-                            const Text(
-                              'Gagal mengambil detail bakat',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                color: darkPurple,
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              '${snapshot.error}',
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                fontSize: 11,
-                                color: Colors.black54,
-                              ),
-                            ),
-                            const SizedBox(height: 16),
-                            ElevatedButton(
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: purple,
-                                foregroundColor: Colors.white,
-                              ),
-                              onPressed: cobaLagi,
-                              child: const Text('Coba Lagi'),
-                            ),
-                          ],
-                        ),
-                      ),
-                    );
-                  }
-
-                  if (!snapshot.hasData) {
-                    return const Center(
-                      child: Text('Data bakat tidak ditemukan'),
-                    );
-                  }
-
-                  final data = snapshot.data!;
-
-                  final nama =
-                      data['nama_bakat']?.toString() ?? '-';
-
-                  final kategori =
-                      data['kategori']?.toString() ?? '-';
-
-                  final deskripsi =
-                      data['deskripsi']?.toString() ?? '-';
-
-                  final status =
-                      data['status_pengajuan']?.toString() ??
-                          'Belum diajukan';
-
-                  final rekomendasi =
-                      data['rekomendasi']?.toString() ?? '';
-
-                  final tanggalPengajuan =
-                      data['tanggal_pengajuan']?.toString() ?? '';
-
-                  return SingleChildScrollView(
-                    physics: const BouncingScrollPhysics(),
-                    padding: const EdgeInsets.all(20),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // ILUSTRASI BAKAT
-                        Container(
-                          height: 180,
-                          width: double.infinity,
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFEDEBFF),
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                          child: Center(
-                            child: Icon(
-                              pilihIcon(nama),
-                              size: 85,
-                              color: purple,
-                            ),
-                          ),
-                        ),
-
-                        const SizedBox(height: 20),
-
-                        // NAMA BAKAT DAN STATUS
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                nama,
-                                style: const TextStyle(
-                                  fontSize: 22,
-                                  fontWeight: FontWeight.bold,
-                                  color: darkPurple,
-                                ),
-                              ),
-                            ),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 6,
-                              ),
-                              decoration: BoxDecoration(
-                                color: backgroundStatus(status),
-                                borderRadius: BorderRadius.circular(20),
-                              ),
-                              child: Text(
-                                status,
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w600,
-                                  color: warnaStatus(status),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-
-                        const SizedBox(height: 12),
-
-                        // DESKRIPSI
-                        Text(
-                          deskripsi,
-                          style: const TextStyle(
-                            fontSize: 14,
-                            color: Colors.black54,
-                            height: 1.5,
-                          ),
-                        ),
-
-                        if (tanggalPengajuan.isNotEmpty) ...[
-                          const SizedBox(height: 10),
+                      const SizedBox(width: 12),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
                           Text(
-                            'Tanggal pengajuan: $tanggalPengajuan',
+                            'Kategori Bakat',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Colors.grey.shade600,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            kategori,
                             style: const TextStyle(
-                              fontSize: 11,
-                              color: Colors.black45,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              color: darkPurple,
                             ),
                           ),
                         ],
+                      ),
+                    ],
+                  ),
+                ),
 
-                        const SizedBox(height: 24),
+                const SizedBox(height: 28),
 
-                        // KATEGORI
+                // REKOMENDASI DARI SUPABASE
+                const Text(
+                  'Rekomendasi Pengembangan Bakat',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: darkPurple,
+                  ),
+                ),
+
+                const SizedBox(height: 14),
+
+                if (rekomendasi.trim().isNotEmpty)
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: const Color(0xFFEAEAF2),
+                      ),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
                         Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.all(16),
+                          padding: const EdgeInsets.all(9),
                           decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(14),
-                            border: Border.all(
-                              color: const Color(0xFFEAEAF2),
-                            ),
+                            color: const Color(0xFFEDEBFF),
+                            borderRadius: BorderRadius.circular(10),
                           ),
-                          child: Row(
-                            children: [
-                              const Icon(
-                                Icons.category_outlined,
-                                color: purple,
-                                size: 24,
-                              ),
-                              const SizedBox(width: 12),
-                              Column(
-                                crossAxisAlignment:
-                                    CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'Kategori Bakat',
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      color: Colors.grey.shade600,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    kategori,
-                                    style: const TextStyle(
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w600,
-                                      color: darkPurple,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ],
+                          child: const Icon(
+                            Icons.lightbulb_outline,
+                            size: 21,
+                            color: purple,
                           ),
                         ),
-
-                        const SizedBox(height: 28),
-
-                        // REKOMENDASI DARI SUPABASE
-                        const Text(
-                          'Rekomendasi Pengembangan Bakat',
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                            color: darkPurple,
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            rekomendasi,
+                            style: const TextStyle(
+                              fontSize: 13,
+                              height: 1.5,
+                              color: darkPurple,
+                            ),
                           ),
                         ),
-
-                        const SizedBox(height: 14),
-
-                        if (rekomendasi.trim().isNotEmpty)
-                          Container(
-                            width: double.infinity,
-                            padding: const EdgeInsets.all(16),
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(14),
-                              border: Border.all(
-                                color: const Color(0xFFEAEAF2),
-                              ),
-                            ),
-                            child: Row(
-                              crossAxisAlignment:
-                                  CrossAxisAlignment.start,
-                              children: [
-                                Container(
-                                  padding: const EdgeInsets.all(9),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFFEDEBFF),
-                                    borderRadius:
-                                        BorderRadius.circular(10),
-                                  ),
-                                  child: const Icon(
-                                    Icons.lightbulb_outline,
-                                    size: 21,
-                                    color: purple,
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Text(
-                                    rekomendasi,
-                                    style: const TextStyle(
-                                      fontSize: 13,
-                                      height: 1.5,
-                                      color: darkPurple,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          )
-                        else
-                          Container(
-                            width: double.infinity,
-                            padding: const EdgeInsets.all(16),
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(14),
-                              border: Border.all(
-                                color: const Color(0xFFEAEAF2),
-                              ),
-                            ),
-                            child: const Column(
-                              children: [
-                                Icon(
-                                  Icons.lightbulb_outline,
-                                  color: purple,
-                                  size: 32,
-                                ),
-                                SizedBox(height: 8),
-                                Text(
-                                  'Belum ada rekomendasi dari guru.',
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: Colors.black54,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
                       ],
                     ),
-                  );
-                },
-              ),
+                  )
+                else
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: const Color(0xFFEAEAF2),
+                      ),
+                    ),
+                    child: const Column(
+                      children: [
+                        Icon(
+                          Icons.lightbulb_outline,
+                          color: purple,
+                          size: 32,
+                        ),
+                        SizedBox(height: 8),
+                        Text(
+                          'Belum ada rekomendasi dari guru.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Colors.black54,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
 
-              // BOTTOM NAVIGATION
-              bottomNavigationBar: BottomNavigationBar(
-                currentIndex: 2,
-                type: BottomNavigationBarType.fixed,
-                selectedItemColor: purple,
-                unselectedItemColor: Colors.grey,
-                selectedFontSize: 12,
-                unselectedFontSize: 12,
-                onTap: (index) {
-                  if (index == 0) {
-                    Navigator.pushReplacementNamed(
-                      context,
-                      '/dashboard_siswa',
-                    );
-                  } else if (index == 1) {
-                    Navigator.pushReplacementNamed(
-                      context,
-                      '/daftar_bakat',
-                    );
-                  } else if (index == 3) {
-                    Navigator.pushReplacementNamed(
-                      context,
-                      '/profil_siswa',
-                    );
-                  }
-                },
-                items: const [
-                  BottomNavigationBarItem(
-                    icon: Icon(Icons.home_outlined),
-                    activeIcon: Icon(Icons.home),
-                    label: 'Beranda',
+                const SizedBox(height: 24),
+
+                // TOMBOL AJUKAN BAKAT
+                if (status.toLowerCase().contains('belum'))
+                  SizedBox(
+                    width: double.infinity,
+                    height: 48,
+                    child: ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: purple,
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        elevation: 0,
+                      ),
+                      onPressed: _isSubmitting
+                          ? null
+                          : () => _ajukanBakatIni(data['id_bakat'], nama),
+                      icon: _isSubmitting
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                color: Colors.white,
+                                strokeWidth: 2,
+                              ),
+                            )
+                          : const Icon(Icons.send_rounded, size: 18),
+                      label: Text(
+                        _isSubmitting
+                            ? 'Mengirim Pengajuan...'
+                            : 'Ajukan Bakat Ini',
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  )
+                else
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    decoration: BoxDecoration(
+                      color: backgroundStatus(status),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Center(
+                      child: Text(
+                        'Status Pengajuan: $status',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 13,
+                          color: warnaStatus(status),
+                        ),
+                      ),
+                    ),
                   ),
-                  BottomNavigationBarItem(
-                    icon: Icon(Icons.search),
-                    activeIcon: Icon(Icons.search),
-                    label: 'Cari Bakat',
-                  ),
-                  BottomNavigationBarItem(
-                    icon: Icon(Icons.star_outline),
-                    activeIcon: Icon(Icons.star),
-                    label: 'Detail',
-                  ),
-                  BottomNavigationBarItem(
-                    icon: Icon(Icons.person_outline),
-                    activeIcon: Icon(Icons.person),
-                    label: 'Profil',
-                  ),
-                ],
-              ),
+
+                const SizedBox(height: 20),
+              ],
             ),
+          );
+        },
+      ),
+
+      // BOTTOM NAVIGATION
+      bottomNavigationBar: BottomNavigationBar(
+        currentIndex: 2,
+        type: BottomNavigationBarType.fixed,
+        selectedItemColor: purple,
+        unselectedItemColor: Colors.grey,
+        selectedFontSize: 12,
+        unselectedFontSize: 12,
+        onTap: (index) {
+          if (index == 0) {
+            Navigator.pushReplacementNamed(context, '/dashboard_siswa');
+          } else if (index == 1) {
+            Navigator.pushReplacementNamed(context, '/daftar_bakat');
+          } else if (index == 3) {
+            Navigator.pushReplacementNamed(context, '/profil_siswa');
+          }
+        },
+        items: const [
+          BottomNavigationBarItem(
+            icon: Icon(Icons.home_outlined),
+            activeIcon: Icon(Icons.home),
+            label: 'Beranda',
           ),
-        ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.search),
+            activeIcon: Icon(Icons.search),
+            label: 'Cari Bakat',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.star_outline),
+            activeIcon: Icon(Icons.star),
+            label: 'Detail',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.person_outline),
+            activeIcon: Icon(Icons.person),
+            label: 'Profil',
+          ),
+        ],
       ),
     );
   }

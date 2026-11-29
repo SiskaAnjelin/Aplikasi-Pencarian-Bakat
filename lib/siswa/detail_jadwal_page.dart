@@ -124,15 +124,26 @@ class _DetailJadwalPageState extends State<DetailJadwalPage> {
             .toSet()
             .toList();
 
+        List<dynamic> response = [];
+
         if (idBakat.isNotEmpty) {
-          final response = await supabase
+          response = await supabase
               .from('jadwal_kegiatan')
               .select()
               .inFilter('id_bakat', idBakat)
               .order('tanggal', ascending: true);
-
-          jadwalList = List<Map<String, dynamic>>.from(response);
         }
+
+        // Jika siswa belum mengajukan bakat atau belum ada jadwal khusus,
+        // tampilkan semua jadwal kegiatan sekolah agar halaman tidak kosong
+        if (response.isEmpty) {
+          response = await supabase
+              .from('jadwal_kegiatan')
+              .select()
+              .order('tanggal', ascending: true);
+        }
+
+        jadwalList = List<Map<String, dynamic>>.from(response);
       }
 
       // AMBIL ID GURU DAN BAKAT

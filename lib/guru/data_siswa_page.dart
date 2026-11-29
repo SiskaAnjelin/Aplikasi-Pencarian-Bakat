@@ -176,7 +176,7 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
       // Mengambil data siswa berdasarkan ID yang sudah ditemukan.
       final siswaList = await supabase
           .from('siswa')
-          .select('id_siswa, nama_siswa, kelas, nis, foto_profil')
+          .select('id_siswa, nama_siswa, kelas, foto_profil')
           .filter('id_siswa', 'in', targetIdSiswaSet.toList());
 
       final List<Map<String, dynamic>> hasil = [];
@@ -190,7 +190,7 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
           'id_siswa': siswa['id_siswa'],
           'nama': siswa['nama_siswa'] ?? 'Tanpa Nama',
           'kelas': siswa['kelas'] ?? '-',
-          'nis': siswa['nis'] ?? '-',
+          'nis': '-',
           'foto_profil': siswa['foto_profil'],
           'bakat': daftarBakat.isNotEmpty
               ? daftarBakat.join(', ')
@@ -489,7 +489,7 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
                     const SizedBox(height: 4),
 
                     Text(
-                      'Kelas: ${siswa['kelas']} | NIS: ${siswa['nis']}',
+                      'Kelas: ${siswa['kelas']}',
                       style: TextStyle(
                         fontSize: 11,
                         color: Colors.grey[600],

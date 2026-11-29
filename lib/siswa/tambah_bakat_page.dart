@@ -135,12 +135,12 @@ class _TambahBakatPageState extends State<TambahBakatPage> {
           .select('id_bakat')
           .single();
 
-      // Menyimpan pengajuan bakat siswa
-      await supabase.from('pengajuan_bakat').insert({
-        'id_siswa': idSiswa,
-        'id_bakat': dataBakat['id_bakat'],
-        'status': 'Menunggu',
-      });
+// Menyimpan pengajuan bakat siswa
+await supabase.from('pengajuan_bakat').insert({
+  'id_siswa': idSiswa,
+  'id_bakat': dataBakat['id_bakat'],
+  'status': 'Menunggu',
+});
 
       if (!mounted) return;
 

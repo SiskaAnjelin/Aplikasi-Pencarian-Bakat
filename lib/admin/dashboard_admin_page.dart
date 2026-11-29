@@ -127,10 +127,10 @@ class _DashboardAdminPageState extends State<DashboardAdminPage> {
         throw Exception('Akun belum login.');
       }
 
-      // Mengambil bidang guru yang login
+      // Mengambil data guru yang login
       final guruResponse = await supabase
           .from('guru')
-          .select('bidang')
+          .select()
           .eq('user_id', user.id)
           .maybeSingle();
 
@@ -138,9 +138,11 @@ class _DashboardAdminPageState extends State<DashboardAdminPage> {
         throw Exception('Data guru tidak ditemukan.');
       }
 
-      final bidang = guruResponse['bidang']?.toString().trim();
+      final bidang = (guruResponse['deskripsi'] ?? guruResponse['bidang'] ?? '')
+          .toString()
+          .trim();
 
-      if (bidang == null || bidang.isEmpty) {
+      if (bidang.isEmpty) {
         throw Exception('Bidang guru belum diisi.');
       }
 
