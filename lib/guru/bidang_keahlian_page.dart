@@ -1,3 +1,10 @@
+// ------------------------------------------------------------------
+// HALAMAN: PILIH BIDANG KEAHLIAN GURU (JURI)
+// Memungkinkan guru memilih atau mengubah spesialisasi keahlian juri
+// (Desain, Teater, Seni Rupa, Olahraga, Teknologi, Robotic) yang disimpan
+// ke kolom 'deskripsi' pada tabel 'guru' di Supabase.
+// ------------------------------------------------------------------
+
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -15,29 +22,20 @@ class BidangKeahlianPage extends StatefulWidget {
 }
 
 class _BidangKeahlianPageState extends State<BidangKeahlianPage> {
-  // ==========================================
-  // WARNA APLIKASI
-  // ==========================================
-
+  // Palet warna antarmuka
   static const Color ungu = Color(0xFF6C5CFF);
   static const Color darkPurple = Color(0xFF29264F);
   static const Color lightPurple = Color(0xFFEDEBFF);
   static const Color background = Color(0xFFF7F6FC);
 
-  // ==========================================
-  // SUPABASE DAN VARIABEL
-  // ==========================================
-
   final supabase = Supabase.instance.client;
 
+  // Set untuk menampung pilihan bidang (multi-select)
   late Set<String> terpilih;
 
   bool sedangMenyimpan = false;
 
-  // ==========================================
-  // DAFTAR BIDANG KEAHLIAN
-  // ==========================================
-
+  // Daftar opsi keahlian yang dapat dipilih oleh guru
   final List<Map<String, dynamic>> bidang = [
     {
       'nama': 'Desain',
@@ -74,15 +72,13 @@ class _BidangKeahlianPageState extends State<BidangKeahlianPage> {
   @override
   void initState() {
     super.initState();
-
-    // Mengambil pilihan bidang yang sebelumnya tersimpan.
+    // Mengambil pilihan bidang yang sebelumnya sudah tersimpan
     terpilih = widget.bidangAwal.toSet();
   }
 
-  // ==========================================
-  // MEMILIH ATAU MEMBATALKAN BIDANG
-  // ==========================================
-
+  // ------------------------------------------------------------------
+  // 1. LOGIKA MULTI-SELECT: Pilih atau batalkan pilihan bidang
+  // ------------------------------------------------------------------
   void pilihBidang(String nama) {
     setState(() {
       if (terpilih.contains(nama)) {
@@ -93,10 +89,9 @@ class _BidangKeahlianPageState extends State<BidangKeahlianPage> {
     });
   }
 
-  // ==========================================
-  // MENYIMPAN BIDANG KEAHLIAN KE SUPABASE
-  // ==========================================
-
+  // ------------------------------------------------------------------
+  // 2. QUERY SUPABASE: Simpan bidang keahlian terpilih ke tabel guru
+  // ------------------------------------------------------------------
   Future<void> simpanBidang() async {
     // Memastikan minimal ada satu bidang dipilih.
     if (terpilih.isEmpty) {

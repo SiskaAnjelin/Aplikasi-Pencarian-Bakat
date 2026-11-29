@@ -1,8 +1,12 @@
+// ------------------------------------------------------------------
+// HALAMAN: PROFIL SISWA
+// Menampilkan identitas diri siswa (nama, kelas, foto profil),
+// informasi akun, serta opsi pengaturan dan logout dari aplikasi.
+// ------------------------------------------------------------------
+
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-// Halaman profil siswa menggunakan StatefulWidget
-// karena mengambil data secara dinamis dari Supabase.
 class ProfilSiswaPage extends StatefulWidget {
   const ProfilSiswaPage({super.key});
 
@@ -11,8 +15,7 @@ class ProfilSiswaPage extends StatefulWidget {
 }
 
 class _ProfilSiswaPageState extends State<ProfilSiswaPage> {
-
-  // Warna utama aplikasi.
+  // Palet warna halaman profil
   static const Color purple = Color(0xFF6C5CFF);
   static const Color lightPurple = Color(0xFFEDEBFF);
   static const Color darkPurple = Color(0xFF29264F);
@@ -21,29 +24,25 @@ class _ProfilSiswaPageState extends State<ProfilSiswaPage> {
   static const Color red = Color(0xFFF28B91);
   static const Color background = Color(0xFFF5F5FA);
 
-  // Menyimpan Future untuk mengambil data siswa.
+  // Penampung data profil siswa dari database
   late Future<Map<String, dynamic>?> dataFuture;
 
   @override
   void initState() {
     super.initState();
-
-    // Mengambil data siswa ketika halaman pertama kali dibuka.
     dataFuture = ambilDataSiswa();
   }
 
-  // =====================================
-  // MENGAMBIL DATA SISWA DARI SUPABASE
-  // =====================================
-
+  // ------------------------------------------------------------------
+  // 1. QUERY SUPABASE: Ambil detail profil siswa yang login
+  // ------------------------------------------------------------------
   Future<Map<String, dynamic>?> ambilDataSiswa() async {
     final supabase = Supabase.instance.client;
     final user = supabase.auth.currentUser;
 
-    // Memeriksa apakah ada pengguna yang sedang login.
     if (user == null) return null;
 
-    // Mengambil data siswa berdasarkan user_id.
+    // Ambil data siswa berdasarkan user_id autentikasi
     final data = await supabase
         .from('siswa')
         .select('id_siswa, nama_siswa, kelas, foto_profil')

@@ -1,3 +1,10 @@
+// ------------------------------------------------------------------
+// HALAMAN: KELOLA DATA SISWA (ADMIN)
+// Menampilkan daftar seluruh siswa terdaftar dengan fitur pencarian
+// nama, pengurutan A-Z / Z-A, dan paginasi data. Admin dapat menambah,
+// mengedit, maupun menghapus data siswa beserta relasi terkaitnya.
+// ------------------------------------------------------------------
+
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'tambah_siswa_page.dart';

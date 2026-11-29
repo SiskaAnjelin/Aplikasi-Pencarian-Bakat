@@ -1,3 +1,9 @@
+// ------------------------------------------------------------------
+// HALAMAN: RIWAYAT KEGIATAN (GURU JURI)
+// Menampilkan arsip seluruh riwayat kegiatan pengujian, kurasi,
+// dan audisi bakat yang telah maupun sedang berlangsung.
+// ------------------------------------------------------------------
+
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -10,6 +16,7 @@ class RiwayatKegiatanPage extends StatefulWidget {
 }
 
 class _RiwayatKegiatanPageState extends State<RiwayatKegiatanPage> {
+  // Palet warna antarmuka
   static const Color purple = Color(0xFF6C5CFF);
   static const Color darkPurple = Color(0xFF202044);
   static const Color lightPurple = Color(0xFFEDEBFF);
@@ -28,10 +35,9 @@ class _RiwayatKegiatanPageState extends State<RiwayatKegiatanPage> {
     loadRiwayat();
   }
 
-  // ==========================================
-  // MENGAMBIL DATA DARI SUPABASE
-  // ==========================================
-
+  // ------------------------------------------------------------------
+  // 1. QUERY SUPABASE: Ambil jadwal kegiatan + join nama siswa & bakat
+  // ------------------------------------------------------------------
   Future<void> loadRiwayat() async {
     if (!mounted) return;
 
@@ -41,7 +47,7 @@ class _RiwayatKegiatanPageState extends State<RiwayatKegiatanPage> {
     });
 
     try {
-      // 1. AMBIL JADWAL KEGIATAN
+      // 1. Ambil jadwal kegiatan dari yang paling baru
       final response = await supabase
           .from('jadwal_kegiatan')
           .select(
@@ -56,7 +62,7 @@ class _RiwayatKegiatanPageState extends State<RiwayatKegiatanPage> {
       debugPrint('Jumlah jadwal: ${data.length}');
       debugPrint('Data jadwal: $data');
 
-      // 2. AMBIL ID SISWA DAN BAKAT
+      // 2. Kumpulkan id siswa dan id bakat yang ada pada jadwal
       final siswaIds = data
           .map((item) => item['id_siswa'])
           .where((id) => id != null)
@@ -74,7 +80,7 @@ class _RiwayatKegiatanPageState extends State<RiwayatKegiatanPage> {
       final Map<String, String> siswaMap = {};
       final Map<String, String> bakatMap = {};
 
-      // 3. AMBIL NAMA SISWA
+      // 3. Lookup nama siswa dari tabel siswa
       if (siswaIds.isNotEmpty) {
         final siswaResponse = await supabase
             .from('siswa')
@@ -87,7 +93,7 @@ class _RiwayatKegiatanPageState extends State<RiwayatKegiatanPage> {
         }
       }
 
-      // 4. AMBIL NAMA BAKAT
+      // 4. Lookup nama bakat dari tabel bakat
       if (bakatIds.isNotEmpty) {
         final bakatResponse = await supabase
             .from('bakat')
@@ -100,7 +106,7 @@ class _RiwayatKegiatanPageState extends State<RiwayatKegiatanPage> {
         }
       }
 
-      // 5. GABUNGKAN DATA JADWAL, SISWA, DAN BAKAT
+      // 5. Gabungkan nama siswa dan nama bakat ke dalam list kegiatan
       final hasil = data.map((item) {
         final idSiswa = item['id_siswa']?.toString();
         final idBakat = item['id_bakat']?.toString();

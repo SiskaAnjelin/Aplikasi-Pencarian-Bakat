@@ -1,3 +1,10 @@
+// ------------------------------------------------------------------
+// HALAMAN: DETAIL JADWAL KEGIATAN (ADMIN)
+// Menampilkan seluruh jadwal kegiatan dari semua role (Admin, Guru, Siswa)
+// secara dinamis sesuai role akun yang login. Menampilkan nama bakat,
+// guru juri, waktu, tempat, dan status kegiatan dalam tampilan kartu.
+// ------------------------------------------------------------------
+
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 

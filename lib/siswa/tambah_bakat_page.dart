@@ -1,3 +1,10 @@
+// ------------------------------------------------------------------
+// HALAMAN: FORM PENGAJUAN BAKAT BARU (SISWA)
+// Memungkinkan siswa mengajukan bakat baru ke sistem.
+// Menyimpan master bakat baru ke tabel 'bakat', lalu membuat relasi
+// pengajuan di tabel 'pengajuan_bakat' dengan status default 'Menunggu'.
+// ------------------------------------------------------------------
+
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -9,6 +16,7 @@ class TambahBakatPage extends StatefulWidget {
 }
 
 class _TambahBakatPageState extends State<TambahBakatPage> {
+  // Palet warna halaman form
   static const Color purple = Color(0xFF6C63FF);
   static const Color lightPurple = Color(0xFFEDEBFF);
   static const Color darkPurple = Color(0xFF29264F);
@@ -18,13 +26,13 @@ class _TambahBakatPageState extends State<TambahBakatPage> {
   final supabase = Supabase.instance.client;
   final _formKey = GlobalKey<FormState>();
 
+  // Controller untuk input teks nama bakat dan deskripsi
   final TextEditingController _namaBakatController =
       TextEditingController();
   final TextEditingController _deskripsiController =
       TextEditingController();
 
   Map<String, dynamic>? _dataSiswa;
-
   String? _selectedKategori;
 
   bool _isLoading = true;
@@ -50,6 +58,9 @@ class _TambahBakatPageState extends State<TambahBakatPage> {
     super.dispose();
   }
 
+  // ------------------------------------------------------------------
+  // 1. QUERY SUPABASE: Ambil profil siswa untuk mengisi data form otomatis
+  // ------------------------------------------------------------------
   Future<void> _loadDataSiswa() async {
     try {
       final user = supabase.auth.currentUser;
@@ -58,6 +69,7 @@ class _TambahBakatPageState extends State<TambahBakatPage> {
         throw Exception('Pengguna belum login.');
       }
 
+      // Ambil ID dan nama siswa yang sedang login
       final data = await supabase
           .from('siswa')
           .select('id_siswa, nama_siswa, kelas')
@@ -85,6 +97,7 @@ class _TambahBakatPageState extends State<TambahBakatPage> {
     }
   }
 
+  // Helper menampilkan pesan notifikasi di layar
   void _showMessage(String message, Color color) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -98,7 +111,11 @@ class _TambahBakatPageState extends State<TambahBakatPage> {
     );
   }
 
+  // ------------------------------------------------------------------
+  // 2. PROSES SIMPAN BAKAT DAN PENGAJUAN KE DATABASE
+  // ------------------------------------------------------------------
   Future<void> _simpanBakat() async {
+    // Validasi kelengkapan form
     if (!_formKey.currentState!.validate()) return;
 
     if (_dataSiswa == null) {
@@ -124,7 +141,7 @@ class _TambahBakatPageState extends State<TambahBakatPage> {
 
       final idSiswa = _dataSiswa!['id_siswa'];
 
-      // Menyimpan data bakat
+      // 1. Simpan master bakat baru ke tabel 'bakat'
       final dataBakat = await supabase
           .from('bakat')
           .insert({
@@ -135,9 +152,9 @@ class _TambahBakatPageState extends State<TambahBakatPage> {
           .select('id_bakat')
           .single();
 
-// Menyimpan pengajuan bakat siswa
-await supabase.from('pengajuan_bakat').insert({
-  'id_siswa': idSiswa,
+      // 2. Simpan catatan pengajuan bakat ke tabel 'pengajuan_bakat'
+      await supabase.from('pengajuan_bakat').insert({
+        'id_siswa': idSiswa,
   'id_bakat': dataBakat['id_bakat'],
   'status': 'Menunggu',
 });

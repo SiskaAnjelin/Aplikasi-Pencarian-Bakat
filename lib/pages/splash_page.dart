@@ -1,3 +1,9 @@
+// ------------------------------------------------------------------
+// HALAMAN: SPLASH SCREEN
+// Tampilan pembuka aplikasi saat pertama kali dijalankan.
+// Menampilkan logo Niskala, slogan, dan transisi ketuk menuju login.
+// ------------------------------------------------------------------
+
 import 'package:flutter/material.dart';
 
 class SplashPage extends StatefulWidget {
@@ -8,12 +14,17 @@ class SplashPage extends StatefulWidget {
 }
 
 class _SplashPageState extends State<SplashPage> {
+  // Palet warna dekorasi splash screen
   static const Color purple = Color(0xFF6C5CFF);
   static const Color yellow = Color(0xFFFFC857);
   static const Color darkPurple = Color(0xFF29264F);
 
+  // Mencegah double tap saat animasi transisi ke halaman login
   bool _isPressed = false;
 
+  // ------------------------------------------------------------------
+  // Navigasi ke halaman login dengan sedikit delay animasi
+  // ------------------------------------------------------------------
   void _openLogin() async {
     if (_isPressed) return;
 
@@ -25,6 +36,7 @@ class _SplashPageState extends State<SplashPage> {
 
     if (!mounted) return;
 
+    // Pindah ke login dan hapus splash dari tumpukan navigasi (back stack)
     Navigator.pushReplacementNamed(context, '/login');
   }
 
@@ -35,6 +47,7 @@ class _SplashPageState extends State<SplashPage> {
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
+            // Ketuk di mana saja pada layar untuk masuk ke halaman login
             return GestureDetector(
               onTap: _openLogin,
               child: SizedBox(
@@ -45,26 +58,26 @@ class _SplashPageState extends State<SplashPage> {
                   child: Stack(
                     fit: StackFit.expand,
                     children: [
-                      // BACKGROUND
+                      // Background dasar putih
                       const ColoredBox(
                         color: Colors.white,
                       ),
 
-                      // AKSEN KUNING KANAN ATAS
+                      // Dekorasi lingkaran kuning di sudut kanan atas
                       Positioned(
                         top: -32,
                         right: -32,
                         child: _circle(155, yellow),
                       ),
 
-                      // AKSEN UNGU KIRI BAWAH
+                      // Dekorasi lingkaran ungu di sudut kiri bawah
                       Positioned(
                         left: -55,
                         bottom: 28,
                         child: _circle(140, purple),
                       ),
 
-                      // AKSEN KUNING KANAN BAWAH
+                      // Dekorasi gelombang kuning di sudut kanan bawah
                       Positioned(
                         right: -20,
                         bottom: -10,
@@ -78,7 +91,7 @@ class _SplashPageState extends State<SplashPage> {
                         ),
                       ),
 
-                      // LOGO DAN TEKS
+                      // Konten utama: Logo Niskala, judul, dan slogan
                       Center(
                         child: SingleChildScrollView(
                           child: Padding(
@@ -141,7 +154,7 @@ class _SplashPageState extends State<SplashPage> {
                         ),
                       ),
 
-                      // EFEK GELAP TRANSPARAN
+                      // Efek highlight gelap transparan saat layar disentuh
                       IgnorePointer(
                         child: AnimatedContainer(
                           duration: const Duration(milliseconds: 250),
@@ -161,6 +174,7 @@ class _SplashPageState extends State<SplashPage> {
     );
   }
 
+  // Helper widget sederhana untuk membuat bentuk lingkaran dekoratif
   static Widget _circle(double size, Color color) {
     return Container(
       width: size,
@@ -173,6 +187,9 @@ class _SplashPageState extends State<SplashPage> {
   }
 }
 
+// ------------------------------------------------------------------
+// Custom Clipper untuk membuat lekukan gelombang di pojok kanan bawah
+// ------------------------------------------------------------------
 class BottomWaveClipper extends CustomClipper<Path> {
   @override
   Path getClip(Size size) {

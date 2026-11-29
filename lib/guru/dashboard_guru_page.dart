@@ -1,3 +1,9 @@
+// ------------------------------------------------------------------
+// HALAMAN: DASHBOARD GURU (JURI BAKAT)
+// Menampilkan sapaan nama guru, ringkasan data sekolah (total siswa,
+// total bakat, total jadwal kegiatan), dan feed pengajuan bakat terbaru.
+// ------------------------------------------------------------------
+
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -9,41 +15,28 @@ class DashboardGuruPage extends StatefulWidget {
 }
 
 class _DashboardGuruPageState extends State<DashboardGuruPage> {
-  // ==========================================
-  // WARNA APLIKASI
-  // ==========================================
-
+  // Palet warna antarmuka guru
   static const Color purple = Color(0xFF7062F5);
   static const Color darkPurple = Color(0xFF29264F);
   static const Color yellow = Color(0xFFFFC857);
   static const Color lightPurple = Color(0xFFB8A5FF);
 
-  // ==========================================
-  // VARIABEL NAVIGASI
-  // ==========================================
-
   int _currentIndex = 0;
 
-  // ==========================================
-  // FUTURE DATA SUPABASE
-  // ==========================================
-
+  // Penampung data nama guru dan metrik ringkasan dashboard
   late Future<String> _namaGuruFuture;
   late Future<Map<String, dynamic>> _dashboardFuture;
 
   @override
   void initState() {
     super.initState();
-
-    // Mengambil nama guru dan data dashboard.
     _namaGuruFuture = _ambilNamaGuru();
     _dashboardFuture = _ambilDataDashboard();
   }
 
-  // ==========================================
-  // MENGAMBIL NAMA GURU
-  // ==========================================
-
+  // ------------------------------------------------------------------
+  // 1. QUERY SUPABASE: Ambil nama guru yang sedang login
+  // ------------------------------------------------------------------
   Future<String> _ambilNamaGuru() async {
     final supabase = Supabase.instance.client;
     final user = supabase.auth.currentUser;
@@ -66,63 +59,50 @@ class _DashboardGuruPageState extends State<DashboardGuruPage> {
     }
   }
 
-  // ==========================================
-  // MENGAMBIL DATA DASHBOARD
-  // ==========================================
-
+  // ------------------------------------------------------------------
+  // 2. QUERY SUPABASE: Ambil statistik & 3 pengajuan bakat siswa terbaru
+  // ------------------------------------------------------------------
   Future<Map<String, dynamic>> _ambilDataDashboard() async {
     final supabase = Supabase.instance.client;
 
     try {
-      // Mengambil seluruh data siswa.
+      // 1. Ambil data siswa untuk lookup nama & kelas
       final dataSiswa = await supabase
           .from('siswa')
           .select('id_siswa, nama_siswa, kelas');
 
-      // Mengambil seluruh data bakat.
+      // 2. Ambil master bakat untuk lookup nama bakat
       final dataBakat = await supabase
           .from('bakat')
           .select('id_bakat, nama_bakat');
 
-      // Mengambil jumlah kegiatan.
+      // 3. Ambil jumlah jadwal kegiatan
       final dataKegiatan = await supabase
           .from('jadwal_kegiatan')
           .select('id_jadwal');
 
-      // Mengambil pengajuan bakat terbaru.
+      // 4. Ambil pengajuan bakat terbaru yang masuk
       final dataPengajuan = await supabase
           .from('pengajuan_bakat')
           .select('id_siswa, id_bakat, tanggal_pengajuan')
           .order('tanggal_pengajuan', ascending: false);
 
-      // ==========================================
-      // MAP DATA SISWA
-      // ==========================================
-
+      // Buat map pencarian data siswa berdasarkan id_siswa
       final Map<String, Map<String, dynamic>> siswaMap = {};
-
       for (final siswa in dataSiswa) {
         siswaMap[siswa['id_siswa'].toString()] =
             Map<String, dynamic>.from(siswa);
       }
 
-      // ==========================================
-      // MAP DATA BAKAT
-      // ==========================================
-
+      // Buat map pencarian data bakat berdasarkan id_bakat
       final Map<String, Map<String, dynamic>> bakatMap = {};
-
       for (final bakat in dataBakat) {
         bakatMap[bakat['id_bakat'].toString()] =
             Map<String, dynamic>.from(bakat);
       }
 
-      // ==========================================
-      // MENGAMBIL 3 POTENSI TERBARU
-      // ==========================================
-
+      // Gabungkan pengajuan terbaru dengan detail siswa dan nama bakatnya
       final List<Map<String, dynamic>> potensiTerbaru = [];
-
       for (final pengajuan in dataPengajuan) {
         final idSiswa = pengajuan['id_siswa']?.toString();
         final idBakat = pengajuan['id_bakat']?.toString();

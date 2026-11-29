@@ -1,3 +1,10 @@
+// ------------------------------------------------------------------
+// HALAMAN: KELOLA DATA GURU JURI (ADMIN)
+// Menampilkan daftar seluruh guru juri terdaftar dengan fitur pencarian
+// nama, pengurutan A-Z / Z-A, dan paginasi data. Admin dapat menambah,
+// mengedit, maupun menghapus data guru beserta relasi jadwal terkaitnya.
+// ------------------------------------------------------------------
+
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'tambah_guru_page.dart';

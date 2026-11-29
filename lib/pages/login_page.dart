@@ -1,3 +1,9 @@
+// ------------------------------------------------------------------
+// HALAMAN: LOGIN MULTI-ROLE (SISWA, GURU, ADMIN)
+// Autentikasi email & password menggunakan Supabase Auth,
+// kemudian mengecek role akun di database untuk navigasi ke dashboard tujuan.
+// ------------------------------------------------------------------
+
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -10,14 +16,17 @@ class LoginPage extends StatefulWidget {
 }
 
 class _LoginPageState extends State<LoginPage> {
+  // Controller untuk input email dan password
   final _usernameController = TextEditingController();
   final _passwordController = TextEditingController();
 
   final supabase = Supabase.instance.client;
 
+  // State untuk toggle visibilitas password dan indikator loading
   bool _obscurePassword = true;
   bool _isLoading = false;
 
+  // Warna tema halaman login
   final Color purple = const Color(0xFF6C5CFF);
   final Color yellow = const Color(0xFFFFC857);
   final Color darkPurple = const Color(0xFF29264F);
@@ -29,11 +38,14 @@ class _LoginPageState extends State<LoginPage> {
     super.dispose();
   }
 
-  // LOGIN SUPABASE
+  // ------------------------------------------------------------------
+  // 1. PROSES AUTENTIKASI DAN PENGECEKAN ROLE
+  // ------------------------------------------------------------------
   Future<void> _handleLogin() async {
     final email = _usernameController.text.trim();
     final password = _passwordController.text;
 
+    // Validasi input tidak boleh kosong
     if (email.isEmpty || password.isEmpty) {
       _showMessage(
         'Email dan password tidak boleh kosong!',
@@ -47,7 +59,7 @@ class _LoginPageState extends State<LoginPage> {
     });
 
     try {
-      // 1. Login Supabase Authentication
+      // 1. Autentikasi akun ke Supabase Auth
       final authResponse =
           await supabase.auth.signInWithPassword(
         email: email,
@@ -67,7 +79,7 @@ class _LoginPageState extends State<LoginPage> {
 
       String? dashboard;
 
-      // 2. Cek role Siswa
+      // 2. Cek apakah akun terdaftar di tabel Siswa
       final siswa = await supabase
           .from('siswa')
           .select()
@@ -79,7 +91,7 @@ class _LoginPageState extends State<LoginPage> {
       if (siswa != null) {
         dashboard = '/dashboard_siswa';
       } else {
-        // 3. Cek role Guru
+        // 3. Jika bukan siswa, cek di tabel Guru
         final guru = await supabase
             .from('guru')
             .select()
@@ -91,7 +103,7 @@ class _LoginPageState extends State<LoginPage> {
         if (guru != null) {
           dashboard = '/dashboard_guru';
         } else {
-          // 4. Cek role Admin
+          // 4. Jika bukan guru, cek di tabel Admin
           final admin = await supabase
               .from('admin')
               .select()
@@ -106,18 +118,20 @@ class _LoginPageState extends State<LoginPage> {
         }
       }
 
-      // 5. Masuk dashboard sesuai role
+      // 5. Arahkan user ke dashboard sesuai role yang ditemukan
       if (!mounted) return;
 
       if (dashboard != null) {
         debugPrint('DASHBOARD: $dashboard');
 
+        // Pindah ke dashboard dan hapus halaman login dari riwayat navigasi
         Navigator.pushNamedAndRemoveUntil(
           context,
           dashboard,
           (route) => false,
         );
       } else {
+        // Logout jika akun ada di Supabase Auth tapi belum punya role di database
         await supabase.auth.signOut();
 
         if (!mounted) return;
@@ -153,7 +167,9 @@ class _LoginPageState extends State<LoginPage> {
     }
   }
 
-  // HUBUNGI ADMIN VIA WHATSAPP
+  // ------------------------------------------------------------------
+  // 2. BANTUAN KONTAK ADMIN VIA WHATSAPP
+  // ------------------------------------------------------------------
   Future<void> _hubungiAdmin() async {
     const nomorAdmin = '6282229968764';
 
@@ -161,6 +177,7 @@ class _LoginPageState extends State<LoginPage> {
         'Halo Admin Niskala, saya ingin meminta bantuan '
         'terkait akun aplikasi Niskala.';
 
+    // Buka aplikasi WhatsApp dengan pesan default
     final url = Uri.parse(
       'https://wa.me/$nomorAdmin?text=${Uri.encodeComponent(pesan)}',
     );
@@ -189,7 +206,7 @@ class _LoginPageState extends State<LoginPage> {
     }
   }
 
-  // NOTIFIKASI
+  // Menampilkan notifikasi SnackBar
   void _showMessage(String message, Color color) {
     if (!mounted) return;
 
@@ -202,6 +219,9 @@ class _LoginPageState extends State<LoginPage> {
     );
   }
 
+  // ------------------------------------------------------------------
+  // 3. TAMPILAN ANTARMUKA (FORM LOGIN)
+  // ------------------------------------------------------------------
   @override
   Widget build(BuildContext context) {
     return Scaffold(

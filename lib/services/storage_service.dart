@@ -1,8 +1,16 @@
+// ------------------------------------------------------------------
+// SERVICE: PENYIMPANAN LOKAL (SHARED PREFERENCES) & MODEL DATA
+// Menyediakan model data (Siswa, Guru, Jadwal) serta fungsi penyimpanan
+// lokal di memori HP menggunakan SharedPreferences.
+// ------------------------------------------------------------------
+
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-// --- Palet Warna Aplikasi Niskala ---
+// ------------------------------------------------------------------
+// 1. PALET WARNA APLIKASI
+// ------------------------------------------------------------------
 class AppColors {
   static const Color primary = Color(0xFF6366F1);
   static const Color primaryLight = Color(0xFF818CF8);
@@ -16,7 +24,9 @@ class AppColors {
   static const Color success = Color(0xFF22C55E);
 }
 
-// --- Model Siswa ---
+// ------------------------------------------------------------------
+// 2. MODEL DATA SISWA
+// ------------------------------------------------------------------
 class Siswa {
   String id;
   String nama;
@@ -34,6 +44,7 @@ class Siswa {
     this.tampil = true,
   });
 
+  // Konversi objek Siswa ke Map (untuk disimpan dalam format JSON)
   Map<String, dynamic> toMap() => {
     'id': id,
     'nama': nama,
@@ -43,6 +54,7 @@ class Siswa {
     'tampil': tampil,
   };
 
+  // Konversi dari Map JSON kembali ke objek Siswa
   factory Siswa.fromMap(Map<String, dynamic> map) => Siswa(
     id: map['id'] ?? '',
     nama: map['nama'] ?? '',
@@ -53,7 +65,9 @@ class Siswa {
   );
 }
 
-// --- Model Guru Juri ---
+// ------------------------------------------------------------------
+// 3. MODEL DATA GURU JURI
+// ------------------------------------------------------------------
 class GuruJuri {
   String id;
   String nama;
@@ -82,7 +96,9 @@ class GuruJuri {
   );
 }
 
-// --- Model Jadwal ---
+// ------------------------------------------------------------------
+// 4. MODEL DATA JADWAL KEGIATAN
+// ------------------------------------------------------------------
 class Jadwal {
   String id;
   String judul;
@@ -135,31 +151,33 @@ class Jadwal {
   );
 }
 
-// --- Service Penyimpanan Nyata di HP Pengguna (KOSONG AWALNYA) ---
+// ------------------------------------------------------------------
+// 5. STORAGE SERVICE: OPERASI BACA & TULIS KE MEMORI LOKAL HP
+// ------------------------------------------------------------------
 class StorageService {
   static List<Siswa> listSiswa = [];
   static List<GuruJuri> listGuru = [];
   static List<Jadwal> listJadwal = [];
 
-  // Panggil fungsi ini saat pertama kali aplikasi dibuka
+  // Panggil fungsi ini saat pertama kali aplikasi dibuka untuk memuat cache data
   static Future<void> loadData() async {
     final prefs = await SharedPreferences.getInstance();
     
-    // Load Siswa
+    // Ambil data siswa tersimpan
     final siswaJson = prefs.getString('data_siswa');
     if (siswaJson != null) {
       final List decoded = jsonDecode(siswaJson);
       listSiswa = decoded.map((e) => Siswa.fromMap(e)).toList();
     }
 
-    // Load Guru
+    // Ambil data guru tersimpan
     final guruJson = prefs.getString('data_guru');
     if (guruJson != null) {
       final List decoded = jsonDecode(guruJson);
       listGuru = decoded.map((e) => GuruJuri.fromMap(e)).toList();
     }
 
-    // Load Jadwal
+    // Ambil data jadwal tersimpan
     final jadwalJson = prefs.getString('data_jadwal');
     if (jadwalJson != null) {
       final List decoded = jsonDecode(jadwalJson);
@@ -167,21 +185,21 @@ class StorageService {
     }
   }
 
-  // Simpan data Siswa secara permanen
+  // Simpan data Siswa ke memori lokal HP
   static Future<void> saveSiswa() async {
     final prefs = await SharedPreferences.getInstance();
     final jsonString = jsonEncode(listSiswa.map((e) => e.toMap()).toList());
     await prefs.setString('data_siswa', jsonString);
   }
 
-  // Simpan data Guru secara permanen
+  // Simpan data Guru ke memori lokal HP
   static Future<void> saveGuru() async {
     final prefs = await SharedPreferences.getInstance();
     final jsonString = jsonEncode(listGuru.map((e) => e.toMap()).toList());
     await prefs.setString('data_guru', jsonString);
   }
 
-  // Simpan data Jadwal secara permanen
+  // Simpan data Jadwal ke memori lokal HP
   static Future<void> saveJadwal() async {
     final prefs = await SharedPreferences.getInstance();
     final jsonString = jsonEncode(listJadwal.map((e) => e.toMap()).toList());

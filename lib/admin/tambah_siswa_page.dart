@@ -1,3 +1,8 @@
+// ------------------------------------------------------------------
+// HALAMAN: TAMBAH / EDIT DATA SISWA
+// Dua mode: tambah baru (siswaData null) dan edit (siswaData terisi).
+// Kelas dibangkitkan dinamis dari kombinasi tingkat + jurusan + rombel.
+// ------------------------------------------------------------------
 
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -15,23 +20,38 @@ class TambahSiswaPage extends StatefulWidget {
 }
 
 class _TambahSiswaPageState extends State<TambahSiswaPage> {
+  // ==========================================
+  // WARNA APLIKASI
+  // ==========================================
+
   static const Color purple = Color(0xFF6C5CE7);
   static const Color background = Color(0xFFF8F9FE);
   static const Color darkPurple = Color(0xFF29264F);
   static const Color green = Color(0xFF75C9A5);
   static const Color red = Color(0xFFF28B91);
 
+  // ==========================================
+  // KONEKSI SUPABASE DAN CONTROLLER INPUT
+  // ==========================================
+
   final supabase = Supabase.instance.client;
 
   final _namaController = TextEditingController();
   final _noHpController = TextEditingController();
 
+  // Nilai dropdown default
   String _selectedKelas = 'X RPL A';
   String _selectedJurusan = 'RPL';
   String _selectedJenisKelamin = 'Laki-laki';
 
+  // Indikator proses penyimpanan sedang berjalan
   bool _isSaving = false;
 
+  // ==========================================
+  // DAFTAR PILIHAN DROPDOWN
+  // ==========================================
+
+  // Daftar pilihan dropdown jurusan, tingkat, jenis kelamin
   final List<String> _jurusan = [
     'RPL',
     'TKJ',
@@ -50,8 +70,10 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> {
     'Perempuan',
   ];
 
+  // true kalau siswaData ada (mode edit)
   bool get isEdit => widget.siswaData != null;
 
+  // RPL & TKJ punya 4 rombel (A-D), jurusan lain cuma 2 (A-B)
   List<String> get _rombel {
     if (_selectedJurusan == 'RPL' ||
         _selectedJurusan == 'TKJ') {
@@ -61,6 +83,7 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> {
     return ['A', 'B'];
   }
 
+  // Bangkitkan semua kombinasi kelas berdasarkan tingkat + jurusan + rombel
   List<String> get _kelas {
     final List<String> hasil = [];
 
@@ -77,6 +100,7 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> {
   void initState() {
     super.initState();
 
+    // Kalau mode edit, pre-fill semua field dari data siswa yang ada
     if (isEdit) {
       final data = widget.siswaData!;
 
@@ -89,6 +113,7 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> {
       _selectedJurusan =
           (data['jurusan'] ?? 'RPL').toString().toUpperCase();
 
+      // Fallback kalau jurusan dari database tidak ada di daftar
       if (!_jurusan.contains(_selectedJurusan)) {
         _selectedJurusan = 'RPL';
       }
@@ -101,6 +126,7 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> {
               ? jenisKelamin
               : 'Laki-laki';
 
+      // Parse kelas lama ke format yang dipakai dropdown
       final kelasLama =
           (data['kelas'] ?? 'X RPL A')
               .toString()
@@ -125,6 +151,7 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> {
     }
   }
 
+  // Tampilkan snackbar notifikasi
   void _showMessage(String message, Color color) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -134,10 +161,14 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> {
     );
   }
 
+  // ------------------------------------------------------------------
+  // SIMPAN KE SUPABASE: validasi → insert/update tergantung mode
+  // ------------------------------------------------------------------
   Future<void> _saveToSupabase() async {
     final nama = _namaController.text.trim();
     final noHp = _noHpController.text.trim();
 
+    // Validasi field wajib sebelum menyimpan
     if (nama.isEmpty) {
       _showMessage('Nama siswa wajib diisi!', red);
       return;
@@ -162,6 +193,7 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> {
       };
 
       if (isEdit) {
+        // Update baris yang sudah ada berdasarkan id_siswa
         final idSiswa = widget.siswaData!['id_siswa'];
 
         if (idSiswa == null) {
@@ -173,6 +205,7 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> {
             .update(payload)
             .eq('id_siswa', idSiswa);
       } else {
+        // Insert data siswa baru ke tabel
         await supabase
             .from('siswa')
             .insert(payload);
@@ -199,6 +232,7 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> {
     }
   }
 
+  // Dekorasi input field yang konsisten di seluruh form
   InputDecoration _inputDecoration(String hint) {
     return InputDecoration(
       hintText: hint,
@@ -234,6 +268,7 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> {
     );
   }
 
+  // Label di atas field input
   Widget _label(String title) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 7),
@@ -248,6 +283,7 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> {
     );
   }
 
+  // Komponen dropdown yang dipakai berulang di form ini
   Widget _dropdown(
     List<String> items,
     String currentValue,
@@ -288,6 +324,7 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> {
     );
   }
 
+  // Field jenis kelamin dengan ikon dekoratif di kiri
   Widget _jenisKelaminField() {
     return Container(
       padding: const EdgeInsets.all(12),
@@ -353,6 +390,9 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> {
     super.dispose();
   }
 
+  // ------------------------------------------------------------------
+  // BUILD: Tampilan form tambah/edit siswa
+  // ------------------------------------------------------------------
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -390,6 +430,7 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> {
             Expanded(
               child: LayoutBuilder(
                 builder: (context, constraints) {
+                  // Batasi lebar form supaya tidak terlalu melebar di tablet
                   final double contentWidth =
                       constraints.maxWidth > 700
                           ? 650
@@ -411,6 +452,7 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> {
                           crossAxisAlignment:
                               CrossAxisAlignment.start,
                           children: [
+                            // Banner info atas form
                             Container(
                               width: double.infinity,
                               padding: const EdgeInsets.all(14),
@@ -494,6 +536,7 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> {
                                   setState(() {
                                     _selectedJurusan = value;
 
+                                    // Reset kelas ke rombel A saat jurusan berubah
                                     final tingkat =
                                         _selectedKelas.split(' ').first;
 
@@ -526,6 +569,7 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> {
 
                             const SizedBox(height: 28),
 
+                            // Tombol simpan — disable saat proses berjalan
                             SizedBox(
                               width: double.infinity,
                               height: 48,

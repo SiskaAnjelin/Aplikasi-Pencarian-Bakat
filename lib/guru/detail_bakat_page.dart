@@ -1,3 +1,9 @@
+// ------------------------------------------------------------------
+// HALAMAN: DETAIL BAKAT SISWA (GURU JURI)
+// Menampilkan detail pengajuan bakat seorang siswa, nilai penilaian juri,
+// catatan rekomendasi, serta jadwal pengujian/kurasi bakat tersebut.
+// ------------------------------------------------------------------
+
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -17,36 +23,27 @@ class DetailBakatGuruPage extends StatefulWidget {
 class _DetailBakatGuruPageState
     extends State<DetailBakatGuruPage> {
 
-  // ==========================================
-  // WARNA APLIKASI
-  // ==========================================
-
+  // Palet warna antarmuka guru
   static const Color purple = Color(0xFF6C5CFF);
   static const Color darkPurple = Color(0xFF202044);
   static const Color lightPurple = Color(0xFFEDEBFF);
   static const Color yellow = Color(0xFFFFC857);
 
-  // Koneksi Supabase.
   final supabase = Supabase.instance.client;
 
-  // Future untuk mengambil detail siswa.
+  // Penampung data gabungan profil siswa, bakat, dan jadwal
   late Future<Map<String, dynamic>> detailFuture;
 
-  // Menyimpan ID siswa yang dipilih.
   String _effectiveIdSiswa = '';
 
   @override
   void initState() {
     super.initState();
-
     _effectiveIdSiswa = widget.idSiswa;
     detailFuture = loadDetail();
   }
 
-  // ==========================================
-  // MENGAMBIL ID SISWA DARI ARGUMENT
-  // ==========================================
-
+  // Tangkap argumen id_siswa yang dikirim saat navigasi halaman
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -70,10 +67,9 @@ class _DetailBakatGuruPageState
     }
   }
 
-  // ==========================================
-  // MENGUBAH BIDANG GURU MENJADI KATEGORI BAKAT
-  // ==========================================
-
+  // ------------------------------------------------------------------
+  // 1. HELPER FILTER: Cek kesesuaian kategori bakat dengan keahlian guru
+  // ------------------------------------------------------------------
   Set<String> getKategoriGuru(String bidang) {
     final teks = bidang.toLowerCase().trim();
 
@@ -107,10 +103,6 @@ class _DetailBakatGuruPageState
     return hasil;
   }
 
-  // ==========================================
-  // MEMERIKSA KESESUAIAN KATEGORI BAKAT
-  // ==========================================
-
   bool sesuaiBidang(
     String kategori,
     Set<String> kategoriGuru,
@@ -126,10 +118,9 @@ class _DetailBakatGuruPageState
     );
   }
 
-  // ==========================================
-  // MENGAMBIL DATA DARI SUPABASE
-  // ==========================================
-
+  // ------------------------------------------------------------------
+  // 2. QUERY SUPABASE: Ambil data guru, data siswa, pengajuan, dan jadwal
+  // ------------------------------------------------------------------
   Future<Map<String, dynamic>> loadDetail() async {
     final user = supabase.auth.currentUser;
 

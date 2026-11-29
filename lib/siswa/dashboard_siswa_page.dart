@@ -1,3 +1,10 @@
+// ------------------------------------------------------------------
+// HALAMAN: DASHBOARD SISWA
+// Halaman beranda utama untuk role Siswa.
+// Menampilkan salam pembuka, ringkasan statistik bakat (total, unggul, potensial),
+// tombol pengajuan bakat baru, dan bottom navigation bar.
+// ------------------------------------------------------------------
+
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -9,6 +16,7 @@ class DashboardSiswaPage extends StatefulWidget {
 }
 
 class _DashboardSiswaPageState extends State<DashboardSiswaPage> {
+  // Warna tema antarmuka
   static const Color purple = Color(0xFF7062F5);
   static const Color darkPurple = Color(0xFF29264F);
   static const Color yellow = Color(0xFFFFC857);
@@ -16,6 +24,7 @@ class _DashboardSiswaPageState extends State<DashboardSiswaPage> {
 
   int _currentIndex = 0;
 
+  // Penampung data profil siswa dan statistik bakat dari Supabase
   late Future<Map<String, dynamic>?> _dataSiswaFuture;
 
   @override
@@ -24,7 +33,9 @@ class _DashboardSiswaPageState extends State<DashboardSiswaPage> {
     _dataSiswaFuture = _ambilDataSiswa();
   }
 
-  // ambil data siswa & bakat asli dari supabase
+  // ------------------------------------------------------------------
+  // 1. QUERY SUPABASE: Ambil profil siswa & hitung ringkasan statistik
+  // ------------------------------------------------------------------
   Future<Map<String, dynamic>?> _ambilDataSiswa() async {
     final supabase = Supabase.instance.client;
     final user = supabase.auth.currentUser;
@@ -34,6 +45,7 @@ class _DashboardSiswaPageState extends State<DashboardSiswaPage> {
     }
 
     try {
+      // 1. Ambil nama dan kelas siswa berdasarkan auth user_id
       final data = await supabase
           .from('siswa')
           .select('id_siswa, nama_siswa, kelas, user_id')
@@ -42,7 +54,7 @@ class _DashboardSiswaPageState extends State<DashboardSiswaPage> {
 
       if (data == null) return null;
 
-      // Ambil daftar pengajuan bakat milik siswa dari Supabase
+      // 2. Ambil riwayat pengajuan bakat yang diajukan oleh siswa ini
       final pengajuanList = await supabase
           .from('pengajuan_bakat')
           .select('id_pengajuan, status, rekomendasi, bakat:id_bakat(nama_bakat, kategori)')
@@ -52,6 +64,7 @@ class _DashboardSiswaPageState extends State<DashboardSiswaPage> {
       int totalUnggul = 0;
       int totalPotensial = 0;
 
+      // 3. Kalkulasi jumlah bakat unggul vs potensial dari status & rekomendasi
       for (final item in pengajuanList) {
         final st = (item['status'] ?? '').toString().toLowerCase();
         final rek = (item['rekomendasi'] ?? '').toString().toLowerCase();
@@ -79,7 +92,9 @@ class _DashboardSiswaPageState extends State<DashboardSiswaPage> {
     }
   }
 
-  // navigasi bottom bar
+  // ------------------------------------------------------------------
+  // 2. NAVIGASI BOTTOM BAR
+  // ------------------------------------------------------------------
   void _onNavTap(int index) {
     setState(() {
       _currentIndex = index;
@@ -100,7 +115,7 @@ class _DashboardSiswaPageState extends State<DashboardSiswaPage> {
     }
   }
 
-  // menuju halaman tambah bakat & auto refresh saat kembali
+  // Buka halaman tambah bakat, lalu refresh dashboard otomatis saat kembali
   void _keTambahBakat() async {
     await Navigator.pushNamed(context, '/tambah_bakat');
     if (mounted) {
@@ -110,6 +125,9 @@ class _DashboardSiswaPageState extends State<DashboardSiswaPage> {
     }
   }
 
+  // ------------------------------------------------------------------
+  // 3. TAMPILAN UTAMA DASHBOARD
+  // ------------------------------------------------------------------
   @override
   Widget build(BuildContext context) {
     return Scaffold(

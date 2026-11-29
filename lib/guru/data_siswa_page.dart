@@ -1,3 +1,9 @@
+// ------------------------------------------------------------------
+// HALAMAN: DATA SISWA (GURU JURI)
+// Menampilkan daftar siswa yang mengajukan bakat sesuai bidang keahlian guru.
+// Dilengkapi fitur pencarian nama/kelas, filter urutan A-Z, dan paginasi data.
+// ------------------------------------------------------------------
+
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'detail_bakat_page.dart';
@@ -10,10 +16,7 @@ class DataSiswaPage extends StatefulWidget {
 }
 
 class _DataSiswaPageState extends State<DataSiswaPage> {
-  // ==========================================
-  // CONTROLLER DAN VARIABEL SEARCH, SORT, PAGINATION
-  // ==========================================
-
+  // Controller dan variabel untuk fitur Search, Sort, dan Pagination
   final TextEditingController _searchController =
       TextEditingController();
 
@@ -25,10 +28,7 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
 
   late Future<List<Map<String, dynamic>>> _siswaFuture;
 
-  // ==========================================
-  // WARNA APLIKASI
-  // ==========================================
-
+  // Warna antarmuka halaman guru
   static const Color purple = Color(0xFF6C5CFF);
   static const Color darkPurple = Color(0xFF202044);
   static const Color lightPurple = Color(0xFFEDEBFF);
@@ -37,22 +37,18 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
   @override
   void initState() {
     super.initState();
-
-    // Mengambil data siswa ketika halaman pertama kali dibuka.
     _siswaFuture = _ambilDataSiswa();
   }
 
   @override
   void dispose() {
-    // Membersihkan controller ketika halaman ditutup.
     _searchController.dispose();
     super.dispose();
   }
 
-  // ==========================================
-  // MENGAMBIL DATA SISWA DARI SUPABASE
-  // ==========================================
-
+  // ------------------------------------------------------------------
+  // 1. QUERY SUPABASE: Ambil siswa yang bakatnya sesuai bidang keahlian guru
+  // ------------------------------------------------------------------
   Future<List<Map<String, dynamic>>> _ambilDataSiswa() async {
     final supabase = Supabase.instance.client;
     final user = supabase.auth.currentUser;
@@ -62,7 +58,7 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
     }
 
     try {
-      // Mengambil bidang/deskripsi guru yang sedang login.
+      // 1. Ambil bidang keahlian guru yang sedang login dari kolom deskripsi
       final dataGuru = await supabase
           .from('guru')
           .select('deskripsi')
@@ -76,7 +72,7 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
       final bidangGuruTeks =
           (dataGuru['deskripsi'] ?? '').toString().toLowerCase();
 
-      // Menentukan kategori bakat berdasarkan bidang guru.
+      // 2. Petakan ke kata kunci kategori bakat (seni, teknologi, olahraga)
       final List<String> kategoriList = [];
 
       if (bidangGuruTeks.isEmpty) {
@@ -117,13 +113,13 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
           kategoriList.add('olahraga');
         }
 
-        // Jika bidang tidak cocok, tampilkan semua kategori.
+        // Jika tidak ada kata kunci spesifik, tampilkan seluruh kategori
         if (kategoriList.isEmpty) {
           kategoriList.addAll(['seni', 'teknologi', 'olahraga']);
         }
       }
 
-      // Mengambil data pengajuan bakat beserta kategori bakat.
+      // 3. Ambil seluruh pengajuan bakat siswa beserta kategorinya
       final pengajuan = await supabase
           .from('pengajuan_bakat')
           .select('id_siswa, bakat:id_bakat(nama_bakat, kategori)');

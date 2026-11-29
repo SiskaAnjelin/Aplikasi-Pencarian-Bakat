@@ -1,3 +1,9 @@
+// ------------------------------------------------------------------
+// HALAMAN: DETAIL JADWAL KEGIATAN (GURU JURI)
+// Menampilkan jadwal kegiatan atau sesi kurasi bakat yang ditugaskan
+// kepada guru juri yang login, lengkap dengan filter tanggal dan ruangan.
+// ------------------------------------------------------------------
+
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -9,33 +15,27 @@ class DetailJadwalPage extends StatefulWidget {
 }
 
 class _DetailJadwalPageState extends State<DetailJadwalPage> {
-  // Menghubungkan aplikasi dengan Supabase.
   final supabase = Supabase.instance.client;
 
-  // Warna utama aplikasi.
+  // Warna antarmuka
   static const Color purple = Color(0xFF6C5CFF);
   static const Color darkPurple = Color(0xFF29264F);
 
-  // Variabel untuk mengatur kondisi halaman.
   bool _isLoading = true;
   String _role = '';
   String _error = '';
 
-  // Menyimpan daftar jadwal kegiatan.
   List<Map<String, dynamic>> _jadwal = [];
 
   @override
   void initState() {
     super.initState();
-
-    // Mengambil data jadwal ketika halaman dibuka.
     _fetchJadwal();
   }
 
-  // ==========================================
-  // MENGAMBIL ROLE DAN JADWAL
-  // ==========================================
-
+  // ------------------------------------------------------------------
+  // 1. QUERY SUPABASE: Ambil jadwal kegiatan sesuai role akun guru
+  // ------------------------------------------------------------------
   Future<void> _fetchJadwal() async {
     if (!mounted) return;
 
@@ -45,7 +45,6 @@ class _DetailJadwalPageState extends State<DetailJadwalPage> {
     });
 
     try {
-      // Mengambil akun yang sedang login.
       final user = supabase.auth.currentUser;
 
       if (user == null) {
@@ -55,7 +54,7 @@ class _DetailJadwalPageState extends State<DetailJadwalPage> {
       String role = '';
       String? idRole;
 
-      // Mengecek apakah akun merupakan siswa.
+      // 1. Cek identitas akun untuk menentukan role & id_role
       final siswa = await supabase
           .from('siswa')
           .select('id_siswa')
@@ -66,7 +65,6 @@ class _DetailJadwalPageState extends State<DetailJadwalPage> {
         role = 'siswa';
         idRole = siswa['id_siswa'].toString();
       } else {
-        // Mengecek apakah akun merupakan guru.
         final guru = await supabase
             .from('guru')
             .select('id_guru')
@@ -77,7 +75,6 @@ class _DetailJadwalPageState extends State<DetailJadwalPage> {
           role = 'guru';
           idRole = guru['id_guru'].toString();
         } else {
-          // Mengecek apakah akun merupakan admin.
           final admin = await supabase
               .from('admin')
               .select('id_admin')
@@ -91,17 +88,13 @@ class _DetailJadwalPageState extends State<DetailJadwalPage> {
         }
       }
 
-      // Memastikan role akun berhasil ditemukan.
       if (role.isEmpty || idRole == null) {
         throw Exception('Role akun tidak ditemukan.');
       }
 
       List<Map<String, dynamic>> jadwalList = [];
 
-      // ======================================
-      // ADMIN: MENGAMBIL SEMUA JADWAL
-      // ======================================
-
+      // 2. Ambil data jadwal kegiatan sesuai role
       if (role == 'admin') {
         final response = await supabase
             .from('jadwal_kegiatan')
@@ -109,13 +102,7 @@ class _DetailJadwalPageState extends State<DetailJadwalPage> {
             .order('tanggal', ascending: true);
 
         jadwalList = List<Map<String, dynamic>>.from(response);
-      }
-
-      // ======================================
-      // GURU: JADWAL SESUAI ID GURU LOGIN
-      // ======================================
-
-      else if (role == 'guru') {
+      } else if (role == 'guru') {
         final response = await supabase
             .from('jadwal_kegiatan')
             .select()
@@ -123,13 +110,7 @@ class _DetailJadwalPageState extends State<DetailJadwalPage> {
             .order('tanggal', ascending: true);
 
         jadwalList = List<Map<String, dynamic>>.from(response);
-      }
-
-      // ======================================
-      // SISWA: JADWAL SESUAI BAKAT DIAJUKAN
-      // ======================================
-
-      else if (role == 'siswa') {
+      } else if (role == 'siswa') {
         final pengajuan = await supabase
             .from('pengajuan_bakat')
             .select('id_bakat')

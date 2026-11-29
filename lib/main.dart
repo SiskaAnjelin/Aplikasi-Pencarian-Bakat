@@ -1,10 +1,15 @@
+// ------------------------------------------------------------------
+// FILE UTAMA APLIKASI (ENTRY POINT)
+// Mengatur inisialisasi Supabase, tema global, dan daftar route halaman
+// ------------------------------------------------------------------
+
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'pages/splash_page.dart';
 import 'pages/login_page.dart';
 
-// SISWA
+// Halaman-halaman untuk role Siswa
 import 'siswa/dashboard_siswa_page.dart';
 import 'siswa/daftar_bakat_page.dart' as siswa_daftar;
 import 'siswa/detail_bakat_page.dart' as siswa_detail;
@@ -13,7 +18,7 @@ import 'siswa/profil_siswa_page.dart' as siswa_profil;
 import 'siswa/tambah_bakat_page.dart';
 import 'siswa/bakat_saya_page.dart';
 
-// GURU
+// Halaman-halaman untuk role Guru (Juri)
 import 'guru/dashboard_guru_page.dart' as guru;
 import 'guru/data_siswa_page.dart';
 import 'guru/detail_bakat_page.dart' as guru_detail;
@@ -22,7 +27,7 @@ import 'guru/riwayat_kegiatan_page.dart';
 import 'guru/profil_guru_page.dart';
 import 'guru/bidang_keahlian_page.dart';
 
-// ADMIN
+// Halaman-halaman untuk role Admin
 import 'admin/dashboard_admin_page.dart';
 import 'admin/detail_jadwal_page.dart' as admin_jadwal;
 import 'admin/kelola_siswa_page.dart';
@@ -30,9 +35,13 @@ import 'admin/tambah_siswa_page.dart';
 import 'admin/kelola_guru_page.dart';
 import 'admin/laporan_page.dart';
 
+// ------------------------------------------------------------------
+// Inisialisasi awal saat aplikasi pertama kali dijalankan
+// ------------------------------------------------------------------
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
+  // Koneksikan project Flutter ke backend database Supabase
   await Supabase.initialize(
     url: 'https://cegepyuqjdzqrjfpjavz.supabase.co',
     anonKey: 'sb_publishable_GxKryo3tQ-maRVb6Pm83Vg_lGv40ARA',
@@ -41,6 +50,9 @@ Future<void> main() async {
   runApp(const NiskalaApp());
 }
 
+// ------------------------------------------------------------------
+// Root widget: Mengatur konfigurasi tema dan navigasi (routes)
+// ------------------------------------------------------------------
 class NiskalaApp extends StatelessWidget {
   const NiskalaApp({super.key});
 
@@ -50,6 +62,7 @@ class NiskalaApp extends StatelessWidget {
       title: 'Niskala - Aplikasi Pencarian Bakat',
       debugShowCheckedModeBanner: false,
 
+      // Konfigurasi tema warna utama (ungu lembut)
       theme: ThemeData(
         useMaterial3: true,
         colorScheme: ColorScheme.fromSeed(
@@ -58,14 +71,14 @@ class NiskalaApp extends StatelessWidget {
         scaffoldBackgroundColor: Colors.white,
       ),
 
+      // Halaman pertama yang muncul adalah Splash Screen
       home: const SplashPage(),
 
+      // Daftar rute navigasi antar halaman (Siswa, Guru, Admin)
       routes: {
         '/login': (context) => const LoginPage(),
 
-        // =========================
-        // SISWA
-        // =========================
+        // --- RUTE SISWA ---
         '/dashboard_siswa': (context) => const DashboardSiswaPage(),
         '/daftar_bakat': (context) => const siswa_daftar.DaftarBakatPage(),
         '/detail_bakat': (context) => const siswa_detail.DetailBakatPage(),
@@ -74,9 +87,7 @@ class NiskalaApp extends StatelessWidget {
         '/bakat_saya': (context) => const BakatSayaPage(),
         '/profil_siswa': (context) => const siswa_profil.ProfilSiswaPage(),
 
-        // =========================
-        // GURU
-        // =========================
+        // --- RUTE GURU ---
         '/dashboard_guru': (context) => const guru.DashboardGuruPage(),
         '/data_siswa': (context) => const DataSiswaPage(),
         '/guru_detail': (context) => const guru_detail.DetailBakatGuruPage(),
@@ -88,9 +99,7 @@ class NiskalaApp extends StatelessWidget {
         '/bidang_keahlian': (context) => const BidangKeahlianPage(),
         '/bidang-keahlian': (context) => const BidangKeahlianPage(),
 
-        // =========================
-        // ADMIN
-        // =========================
+        // --- RUTE ADMIN ---
         '/dashboard_admin': (context) => const DashboardAdminPage(),
         '/detail_jadwal': (context) => const admin_jadwal.DetailJadwalPage(),
         '/kelola_siswa': (context) => const KelolaSiswaPage(standalone: true),

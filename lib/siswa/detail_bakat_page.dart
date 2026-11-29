@@ -1,3 +1,9 @@
+// ------------------------------------------------------------------
+// HALAMAN: DETAIL BAKAT (SISWA)
+// Menampilkan informasi lengkap mengenai satu bakat, status pengajuan siswa,
+// rekomendasi pengembangan dari guru juri, serta tombol untuk mengajukan bakat.
+// ------------------------------------------------------------------
+
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -18,6 +24,7 @@ class DetailBakatPage extends StatefulWidget {
 class _DetailBakatPageState extends State<DetailBakatPage> {
   final supabase = Supabase.instance.client;
 
+  // Warna antarmuka
   static const Color purple = Color(0xFF6C5CFF);
   static const Color darkPurple = Color(0xFF202044);
 
@@ -34,6 +41,7 @@ class _DetailBakatPageState extends State<DetailBakatPage> {
     futureBakat = ambilDetailBakat();
   }
 
+  // Tangkap argumen yang dikirim dari halaman sebelumnya jika tidak lewat constructor
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -58,10 +66,9 @@ class _DetailBakatPageState extends State<DetailBakatPage> {
     }
   }
 
-  // ==========================================
-  // AMBIL DATA BAKAT DARI SUPABASE
-  // ==========================================
-
+  // ------------------------------------------------------------------
+  // 1. QUERY SUPABASE: Ambil detail bakat & status pengajuan siswa
+  // ------------------------------------------------------------------
   Future<Map<String, dynamic>> ambilDetailBakat() async {
     final user = supabase.auth.currentUser;
 
@@ -69,7 +76,7 @@ class _DetailBakatPageState extends State<DetailBakatPage> {
       throw Exception('Pengguna belum login. Silakan login kembali.');
     }
 
-    // 1. AMBIL DATA SISWA YANG SEDANG LOGIN
+    // 1. Ambil data siswa yang sedang login
     final dataSiswa = await supabase
         .from('siswa')
         .select('id_siswa, nama_siswa, user_id')
@@ -90,7 +97,7 @@ class _DetailBakatPageState extends State<DetailBakatPage> {
 
     final idSiswa = dataSiswa.first['id_siswa'].toString();
 
-    // 2. ID BAKAT HARUS BERASAL DARI PILIHAN SISWA
+    // 2. ID bakat wajib ada dari halaman sebelumnya
     final targetIdBakat = _effectiveIdBakat.trim();
 
     if (targetIdBakat.isEmpty) {
@@ -99,7 +106,7 @@ class _DetailBakatPageState extends State<DetailBakatPage> {
       );
     }
 
-    // 3. AMBIL DETAIL BAKAT
+    // 3. Ambil data spesifik bakat dari tabel bakat
     final dataBakat = await supabase
         .from('bakat')
         .select('id_bakat, nama_bakat, deskripsi, kategori')
@@ -110,7 +117,7 @@ class _DetailBakatPageState extends State<DetailBakatPage> {
       throw Exception('Data bakat tidak ditemukan.');
     }
 
-    // 4. AMBIL PENGAJUAN MILIK SISWA UNTUK BAKAT TERSEBUT
+    // 4. Cek apakah siswa ini sudah pernah mengajukan bakat tersebut
     final dataPengajuan = await supabase
         .from('pengajuan_bakat')
         .select(

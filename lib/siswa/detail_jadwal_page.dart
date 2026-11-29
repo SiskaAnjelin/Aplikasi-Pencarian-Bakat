@@ -1,3 +1,10 @@
+// ------------------------------------------------------------------
+// HALAMAN: DETAIL JADWAL KEGIATAN (SISWA)
+// Menampilkan jadwal kurasi, audisi, atau uji bakat yang relevan bagi siswa.
+// Jika siswa sudah mengajukan bakat, menampilkan jadwal sesuai bakatnya.
+// Jika belum ada jadwal khusus, menampilkan seluruh jadwal kegiatan sekolah.
+// ------------------------------------------------------------------
+
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -11,6 +18,7 @@ class DetailJadwalPage extends StatefulWidget {
 class _DetailJadwalPageState extends State<DetailJadwalPage> {
   final supabase = Supabase.instance.client;
 
+  // Warna antarmuka
   static const Color purple = Color(0xFF6C5CFF);
   static const Color darkPurple = Color(0xFF29264F);
 
@@ -26,10 +34,9 @@ class _DetailJadwalPageState extends State<DetailJadwalPage> {
     _fetchJadwal();
   }
 
-  // ==========================================
-  // MENGAMBIL ROLE DAN JADWAL
-  // ==========================================
-
+  // ------------------------------------------------------------------
+  // 1. QUERY SUPABASE: Ambil jadwal kegiatan sesuai role akun
+  // ------------------------------------------------------------------
   Future<void> _fetchJadwal() async {
     if (!mounted) return;
 
@@ -48,7 +55,7 @@ class _DetailJadwalPageState extends State<DetailJadwalPage> {
       String role = '';
       String? idRole;
 
-      // CEK SISWA
+      // 1. Identifikasi role akun (Siswa / Guru / Admin)
       final siswa = await supabase
           .from('siswa')
           .select('id_siswa')
@@ -59,7 +66,6 @@ class _DetailJadwalPageState extends State<DetailJadwalPage> {
         role = 'siswa';
         idRole = siswa['id_siswa'].toString();
       } else {
-        // CEK GURU
         final guru = await supabase
             .from('guru')
             .select('id_guru')
@@ -70,7 +76,6 @@ class _DetailJadwalPageState extends State<DetailJadwalPage> {
           role = 'guru';
           idRole = guru['id_guru'].toString();
         } else {
-          // CEK ADMIN
           final admin = await supabase
               .from('admin')
               .select('id_admin')
@@ -90,18 +95,17 @@ class _DetailJadwalPageState extends State<DetailJadwalPage> {
 
       List<Map<String, dynamic>> jadwalList = [];
 
-      // ADMIN: SEMUA JADWAL
+      // 2. Query jadwal kegiatan berdasarkan role
       if (role == 'admin') {
+        // Admin: ambil semua jadwal kegiatan
         final response = await supabase
             .from('jadwal_kegiatan')
             .select()
             .order('tanggal', ascending: true);
 
         jadwalList = List<Map<String, dynamic>>.from(response);
-      }
-
-      // GURU: JADWAL SESUAI ID GURU LOGIN
-      else if (role == 'guru') {
+      } else if (role == 'guru') {
+        // Guru: ambil jadwal kegiatan yang ditugaskan ke guru yang login
         final response = await supabase
             .from('jadwal_kegiatan')
             .select()
@@ -109,10 +113,8 @@ class _DetailJadwalPageState extends State<DetailJadwalPage> {
             .order('tanggal', ascending: true);
 
         jadwalList = List<Map<String, dynamic>>.from(response);
-      }
-
-      // SISWA: JADWAL SESUAI BAKAT DIAJUKAN
-      else if (role == 'siswa') {
+      } else if (role == 'siswa') {
+        // Siswa: cari id_bakat yang diajukan siswa
         final pengajuan = await supabase
             .from('pengajuan_bakat')
             .select('id_bakat')
@@ -134,7 +136,7 @@ class _DetailJadwalPageState extends State<DetailJadwalPage> {
               .order('tanggal', ascending: true);
         }
 
-        // Jika siswa belum mengajukan bakat atau belum ada jadwal khusus,
+        // Fallback: Jika siswa belum mengajukan bakat atau belum ada jadwal khusus,
         // tampilkan semua jadwal kegiatan sekolah agar halaman tidak kosong
         if (response.isEmpty) {
           response = await supabase

@@ -1,3 +1,9 @@
+// ------------------------------------------------------------------
+// HALAMAN: DAFTAR BAKAT (EKSPLORASI BAKAT SISWA)
+// Menampilkan seluruh katalog bakat yang tersedia di sekolah,
+// dilengkapi fitur pencarian, filter kategori, pengurutan, dan status pengajuan.
+// ------------------------------------------------------------------
+
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -11,6 +17,7 @@ class DaftarBakatPage extends StatefulWidget {
   State<DaftarBakatPage> createState() => _DaftarBakatPageState();
 }
 
+// Model data lokal untuk menampung informasi kartu bakat
 class TalentItem {
   final dynamic idBakat;
   final String title;
@@ -30,6 +37,7 @@ class TalentItem {
 }
 
 class _DaftarBakatPageState extends State<DaftarBakatPage> {
+  // Palet warna halaman
   static const Color primaryColor = Color(0xFF6C5CFF);
   static const Color darkColor = Color(0xFF202044);
   static const Color backgroundColor = Color(0xFFF8F9FC);
@@ -38,9 +46,7 @@ class _DaftarBakatPageState extends State<DaftarBakatPage> {
 
   int _selectedCategoryIndex = 0;
 
-  // ==========================================
-  // VARIABEL SSP (SEARCH, SORT, PAGINATION)
-  // ==========================================
+  // Variabel untuk fitur Search, Sort, dan Pagination
   String _searchQuery = '';
   String _sortType = 'A-Z';
   int _currentPage = 1;
@@ -60,7 +66,9 @@ class _DaftarBakatPageState extends State<DaftarBakatPage> {
     _talentsFuture = _ambilDaftarBakat();
   }
 
-  // AMBIL DATA BAKAT DARI SUPABASE
+  // ------------------------------------------------------------------
+  // 1. QUERY SUPABASE: Ambil master bakat & status pengajuan siswa
+  // ------------------------------------------------------------------
   Future<List<TalentItem>> _ambilDaftarBakat() async {
     final user = supabase.auth.currentUser;
 
@@ -69,6 +77,7 @@ class _DaftarBakatPageState extends State<DaftarBakatPage> {
     }
 
     try {
+      // 1. Dapatkan id_siswa dari akun yang sedang login
       final siswaResponse = await supabase
           .from('siswa')
           .select('id_siswa, nama_siswa')
@@ -91,6 +100,7 @@ class _DaftarBakatPageState extends State<DaftarBakatPage> {
       final siswa = siswaResponse.first;
       final idSiswa = siswa['id_siswa'];
 
+      // 2. Ambil seluruh master data bakat yang ada di database
       final bakatResponse = await supabase
           .from('bakat')
           .select('id_bakat, nama_bakat, kategori, deskripsi')
@@ -98,6 +108,7 @@ class _DaftarBakatPageState extends State<DaftarBakatPage> {
 
       final semuaBakat = List<Map<String, dynamic>>.from(bakatResponse);
 
+      // 3. Ambil data pengajuan bakat yang sudah diajukan oleh siswa ini
       final pengajuanResponse = await supabase
           .from('pengajuan_bakat')
           .select('id_bakat, status')
@@ -105,6 +116,7 @@ class _DaftarBakatPageState extends State<DaftarBakatPage> {
 
       final pengajuan = List<Map<String, dynamic>>.from(pengajuanResponse);
 
+      // 4. Petakan status pengajuan per id_bakat ke dalam Map untuk pengecekan cepat
       final Map<String, String> statusMap = {};
       for (final item in pengajuan) {
         final id = item['id_bakat']?.toString();
@@ -112,6 +124,7 @@ class _DaftarBakatPageState extends State<DaftarBakatPage> {
         statusMap[id] = item['status']?.toString() ?? 'Menunggu';
       }
 
+      // 5. Gabungkan master bakat dengan status pengajuan siswa
       final List<TalentItem> hasil = [];
       for (final bakat in semuaBakat) {
         final id = bakat['id_bakat'];

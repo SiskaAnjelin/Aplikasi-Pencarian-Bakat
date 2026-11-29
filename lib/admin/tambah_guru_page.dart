@@ -1,3 +1,9 @@
+// ------------------------------------------------------------------
+// HALAMAN: TAMBAH / EDIT GURU JURI
+// Dipakai untuk dua mode: tambah baru dan edit data yang sudah ada.
+// Mode ditentukan dari prop guruData — kalau null berarti tambah baru.
+// ------------------------------------------------------------------
+
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -14,11 +20,19 @@ class TambahGuruPage extends StatefulWidget {
 }
 
 class _TambahGuruPageState extends State<TambahGuruPage> {
+  // ==========================================
+  // WARNA APLIKASI
+  // ==========================================
+
   static const Color purple = Color(0xFF6C5CE7);
   static const Color background = Color(0xFFF8F9FE);
   static const Color darkPurple = Color(0xFF29264F);
   static const Color green = Color(0xFF75C9A5);
   static const Color red = Color(0xFFF28B91);
+
+  // ==========================================
+  // KONEKSI SUPABASE DAN CONTROLLER INPUT
+  // ==========================================
 
   final supabase = Supabase.instance.client;
 
@@ -27,14 +41,17 @@ class _TambahGuruPageState extends State<TambahGuruPage> {
   final _deskripsiController = TextEditingController();
   final _sekolahController = TextEditingController();
 
+  // Indikator proses penyimpanan sedang berjalan
   bool _isSaving = false;
 
+  // true kalau guruData dikirim dari halaman sebelumnya (mode edit)
   bool get isEdit => widget.guruData != null;
 
   @override
   void initState() {
     super.initState();
 
+    // Kalau mode edit, isi controller dari data yang sudah ada
     if (isEdit) {
       final data = widget.guruData!;
 
@@ -52,6 +69,7 @@ class _TambahGuruPageState extends State<TambahGuruPage> {
     }
   }
 
+  // Tampilkan snackbar notifikasi singkat
   void _showMessage(String message, Color color) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -61,12 +79,16 @@ class _TambahGuruPageState extends State<TambahGuruPage> {
     );
   }
 
+  // ------------------------------------------------------------------
+  // SIMPAN DATA GURU: validasi dulu, baru insert atau update ke Supabase
+  // ------------------------------------------------------------------
   Future<void> _saveGuru() async {
     final nama = _namaController.text.trim();
     final nip = _nipController.text.trim();
     final deskripsi = _deskripsiController.text.trim();
     final sekolah = _sekolahController.text.trim();
 
+    // Validasi field wajib diisi sebelum lanjut
     if (nama.isEmpty) {
       _showMessage('Nama guru wajib diisi!', red);
       return;
@@ -96,6 +118,7 @@ class _TambahGuruPageState extends State<TambahGuruPage> {
       };
 
       if (isEdit) {
+        // Update baris yang sudah ada berdasarkan id_guru
         final idGuru = widget.guruData!['id_guru'];
 
         if (idGuru == null) {
@@ -107,6 +130,7 @@ class _TambahGuruPageState extends State<TambahGuruPage> {
             .update(dataGuru)
             .eq('id_guru', idGuru);
       } else {
+        // Insert baris baru ke tabel guru
         await supabase
             .from('guru')
             .insert(dataGuru);
@@ -136,6 +160,7 @@ class _TambahGuruPageState extends State<TambahGuruPage> {
     }
   }
 
+  // Dekorasi input field yang konsisten di semua form
   InputDecoration _inputDecoration(String hint) {
     return InputDecoration(
       hintText: hint,
@@ -171,6 +196,7 @@ class _TambahGuruPageState extends State<TambahGuruPage> {
     );
   }
 
+  // Label di atas setiap field input
   Widget _label(String title) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
@@ -185,6 +211,7 @@ class _TambahGuruPageState extends State<TambahGuruPage> {
     );
   }
 
+  // Komponen TextField yang dipakai berulang di seluruh form
   Widget _textField({
     required TextEditingController controller,
     required String hint,
@@ -215,6 +242,9 @@ class _TambahGuruPageState extends State<TambahGuruPage> {
     super.dispose();
   }
 
+  // ------------------------------------------------------------------
+  // BUILD: Tampilan form tambah/edit guru
+  // ------------------------------------------------------------------
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -251,6 +281,7 @@ class _TambahGuruPageState extends State<TambahGuruPage> {
             Expanded(
               child: LayoutBuilder(
                 builder: (context, constraints) {
+                  // Batasi lebar form supaya tidak terlalu melebar di tablet
                   final double contentWidth =
                       constraints.maxWidth > 700
                           ? 600
@@ -272,6 +303,7 @@ class _TambahGuruPageState extends State<TambahGuruPage> {
                           crossAxisAlignment:
                               CrossAxisAlignment.start,
                           children: [
+                            // Banner info atas form
                             Container(
                               width: double.infinity,
                               padding: const EdgeInsets.all(15),
@@ -350,7 +382,7 @@ class _TambahGuruPageState extends State<TambahGuruPage> {
 
                             const SizedBox(height: 32),
 
-                            // Tombol simpan
+                            // Tombol simpan — disable saat proses sedang berjalan
                             SizedBox(
                               width: double.infinity,
                               height: 49,

@@ -1,3 +1,10 @@
+// ------------------------------------------------------------------
+// HALAMAN: PROFIL GURU (JURI BAKAT)
+// Menampilkan informasi profil guru yang sedang login: nama, NIP,
+// email, nama sekolah, dan bidang keahlian juri yang bisa dikelola.
+// Dilengkapi tombol logout dan navigasi bottom bar.
+// ------------------------------------------------------------------
+
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -11,6 +18,7 @@ class ProfilGuruPage extends StatefulWidget {
 }
 
 class _ProfilGuruPageState extends State<ProfilGuruPage> {
+  // Palet warna antarmuka halaman profil guru
   static const Color purple = Color(0xFF6C5CFF);
   static const Color lightPurple = Color(0xFFEDEBFF);
   static const Color darkPurple = Color(0xFF29264F);
@@ -21,6 +29,7 @@ class _ProfilGuruPageState extends State<ProfilGuruPage> {
 
   final supabase = Supabase.instance.client;
 
+  // Future data guru yang akan ditampilkan ke UI via FutureBuilder
   late Future<Map<String, dynamic>?> dataFuture;
 
   @override
@@ -29,7 +38,9 @@ class _ProfilGuruPageState extends State<ProfilGuruPage> {
     dataFuture = ambilDataGuru();
   }
 
-  // MENGAMBIL DATA GURU DARI SUPABASE
+  // ------------------------------------------------------------------
+  // 1. QUERY SUPABASE: Ambil data profil guru yang sedang login
+  // ------------------------------------------------------------------
   Future<Map<String, dynamic>?> ambilDataGuru() async {
     final user = supabase.auth.currentUser;
 
@@ -50,13 +61,18 @@ class _ProfilGuruPageState extends State<ProfilGuruPage> {
 
     if (data == null) return null;
 
+    // Tambahkan email dari auth agar bisa ditampilkan di profil
     return {
       ...data,
       'email': user.email,
     };
   }
 
+  // ==========================================
   // REFRESH DATA PROFIL
+  // ==========================================
+
+  // Reload data guru dari Supabase dan perbarui state
   Future<void> refreshData() async {
     final future = ambilDataGuru();
 
@@ -67,7 +83,11 @@ class _ProfilGuruPageState extends State<ProfilGuruPage> {
     await future;
   }
 
-  // MEMBUKA HALAMAN BIDANG KEAHLIAN
+  // ==========================================
+  // NAVIGASI KE BIDANG KEAHLIAN
+  // ==========================================
+
+  // Buka halaman bidang keahlian, lalu refresh profil setelah kembali
   Future<void> bukaBidangKeahlian(
     Map<String, dynamic> guru,
   ) async {
@@ -84,6 +104,7 @@ class _ProfilGuruPageState extends State<ProfilGuruPage> {
 
     if (!mounted) return;
 
+    // Jika guru menyimpan perubahan bidang, refresh data profil
     if (hasil != null) {
       setState(() {
         dataFuture = ambilDataGuru();
@@ -91,7 +112,11 @@ class _ProfilGuruPageState extends State<ProfilGuruPage> {
     }
   }
 
-  // MENGUBAH DATA MENJADI STRING
+  // ==========================================
+  // HELPER UTILITAS
+  // ==========================================
+
+  // Konversi nilai null/kosong menjadi tanda '-'
   String nilai(dynamic value) {
     if (value == null || value.toString().trim().isEmpty) {
       return '-';
@@ -100,7 +125,7 @@ class _ProfilGuruPageState extends State<ProfilGuruPage> {
     return value.toString();
   }
 
-  // MENGAMBIL BIDANG KEAHLIAN
+  // Parse kolom deskripsi (CSV) menjadi list bidang keahlian
   List<String> ambilBidang(dynamic deskripsi) {
     if (deskripsi == null ||
         deskripsi.toString().trim().isEmpty) {
@@ -115,7 +140,11 @@ class _ProfilGuruPageState extends State<ProfilGuruPage> {
         .toList();
   }
 
-  // FOTO DEFAULT
+  // ==========================================
+  // WIDGET FOTO PROFIL
+  // ==========================================
+
+  // Fallback foto: ikon person dengan latar ungu muda
   Widget fotoDefault() {
     return Container(
       color: lightPurple,
@@ -127,7 +156,7 @@ class _ProfilGuruPageState extends State<ProfilGuruPage> {
     );
   }
 
-  // FOTO PROFIL
+  // Foto profil bulat; jika URL tidak valid atau kosong, tampilkan fotoDefault
   Widget fotoProfil(String? url) {
     return Container(
       width: 68,
@@ -164,7 +193,11 @@ class _ProfilGuruPageState extends State<ProfilGuruPage> {
     );
   }
 
-  // ITEM BIDANG KEAHLIAN
+  // ==========================================
+  // WIDGET CHIP BIDANG KEAHLIAN
+  // ==========================================
+
+  // Satu chip bidang keahlian dengan ikon bintang kecil
   Widget bidangItem(String bidang) {
     return Container(
       padding: const EdgeInsets.symmetric(
@@ -197,7 +230,11 @@ class _ProfilGuruPageState extends State<ProfilGuruPage> {
     );
   }
 
-  // INFORMASI PRIBADI
+  // ==========================================
+  // WIDGET BARIS INFORMASI
+  // ==========================================
+
+  // Baris informasi pribadi dengan ikon, label, dan nilai
   Widget infoItem(
     IconData icon,
     String title,
@@ -249,7 +286,11 @@ class _ProfilGuruPageState extends State<ProfilGuruPage> {
     );
   }
 
-  // KONFIRMASI KELUAR
+  // ==========================================
+  // KONFIRMASI LOGOUT
+  // ==========================================
+
+  // Tampilkan dialog konfirmasi sebelum sign out dari Supabase
   Future<void> konfirmasiKeluar() async {
     final hasil = await showDialog<bool>(
       context: context,
@@ -329,6 +370,7 @@ class _ProfilGuruPageState extends State<ProfilGuruPage> {
       ),
     );
 
+    // Kalau guru konfirmasi keluar, sign out dan arahkan ke login
     if (hasil == true) {
       try {
         await supabase.auth.signOut();
@@ -353,7 +395,11 @@ class _ProfilGuruPageState extends State<ProfilGuruPage> {
     }
   }
 
+  // ==========================================
   // NAVIGASI BOTTOM NAVBAR
+  // ==========================================
+
+  // Pindah ke halaman sesuai tab yang diketuk
   void onNavTap(int index) {
     switch (index) {
       case 0:
@@ -390,7 +436,10 @@ class _ProfilGuruPageState extends State<ProfilGuruPage> {
     }
   }
 
+  // ==========================================
   // ITEM BOTTOM NAVBAR
+  // ==========================================
+
   Widget navItem(
     IconData icon,
     String title,
@@ -426,6 +475,10 @@ class _ProfilGuruPageState extends State<ProfilGuruPage> {
     );
   }
 
+  // ==========================================
+  // BUILD HALAMAN UTAMA
+  // ==========================================
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -441,6 +494,7 @@ class _ProfilGuruPageState extends State<ProfilGuruPage> {
               body: FutureBuilder<Map<String, dynamic>?>(
                 future: dataFuture,
                 builder: (context, snapshot) {
+                  // Tampilan loading saat data belum siap
                   if (snapshot.connectionState == ConnectionState.waiting) {
                     return const Center(
                       child: CircularProgressIndicator(color: purple),
@@ -481,6 +535,7 @@ class _ProfilGuruPageState extends State<ProfilGuruPage> {
                     );
                   }
 
+                  // Ambil semua nilai yang akan ditampilkan
                   final nama = nilai(guru['nama_guru']);
                   final nip = nilai(guru['nip']);
                   final sekolah = nilai(guru['nama_sekolah']);
@@ -495,7 +550,7 @@ class _ProfilGuruPageState extends State<ProfilGuruPage> {
                       physics: const AlwaysScrollableScrollPhysics(),
                       padding: const EdgeInsets.all(16),
                       children: [
-                        // HEADER
+                        // Header halaman
                         Row(
                           children: [
                             IconButton(
@@ -527,7 +582,7 @@ class _ProfilGuruPageState extends State<ProfilGuruPage> {
 
                         const SizedBox(height: 18),
 
-                        // KARTU IDENTITAS
+                        // Kartu identitas: foto, nama, dan badge role
                         Container(
                           padding: const EdgeInsets.all(16),
                           decoration: BoxDecoration(
@@ -585,7 +640,7 @@ class _ProfilGuruPageState extends State<ProfilGuruPage> {
 
                         const SizedBox(height: 22),
 
-                        // BIDANG KEAHLIAN
+                        // Bagian bidang keahlian guru
                         const Text(
                           'Bidang Keahlian',
                           style: TextStyle(
@@ -605,6 +660,7 @@ class _ProfilGuruPageState extends State<ProfilGuruPage> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
+                              // Tampilkan chip keahlian atau pesan kosong
                               if (bidang.isEmpty)
                                 const Text(
                                   'Belum ada bidang keahlian.',
@@ -620,6 +676,7 @@ class _ProfilGuruPageState extends State<ProfilGuruPage> {
                                   children: bidang.map(bidangItem).toList(),
                                 ),
                               const SizedBox(height: 14),
+                              // Tombol navigasi ke halaman kelola bidang keahlian
                               InkWell(
                                 onTap: () => bukaBidangKeahlian(guru),
                                 child: const Row(
@@ -654,7 +711,7 @@ class _ProfilGuruPageState extends State<ProfilGuruPage> {
 
                         const SizedBox(height: 22),
 
-                        // INFORMASI PRIBADI
+                        // Bagian informasi pribadi guru
                         const Text(
                           'Informasi Pribadi',
                           style: TextStyle(
@@ -705,7 +762,7 @@ class _ProfilGuruPageState extends State<ProfilGuruPage> {
 
                         const SizedBox(height: 22),
 
-                        // TOMBOL KELUAR
+                        // Tombol logout
                         SizedBox(
                           width: double.infinity,
                           child: ElevatedButton.icon(
@@ -733,7 +790,7 @@ class _ProfilGuruPageState extends State<ProfilGuruPage> {
                 },
               ),
 
-              // BOTTOM NAVBAR
+              // Bottom navigation bar guru
               bottomNavigationBar: SafeArea(
                 top: false,
                 child: Container(

@@ -1,4 +1,11 @@
 
+// ------------------------------------------------------------------
+// HALAMAN: PENILAIAN BAKAT SISWA (GURU JURI)
+// Menampilkan daftar pengajuan bakat siswa yang perlu dinilai oleh juri.
+// Guru dapat memfilter status (Menunggu, Dalam Proses, Disetujui, Ditolak),
+// melihat detail portofolio bakat, serta memberikan nilai dan rekomendasi.
+// ------------------------------------------------------------------
+
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -11,13 +18,15 @@ class PenilaianBakatPage extends StatefulWidget {
 }
 
 class _PenilaianBakatPageState extends State<PenilaianBakatPage> {
+  // Palet warna antarmuka
   static const Color purple = Color(0xFF6C5CFF);
   static const Color darkPurple = Color(0xFF29264F);
 
   final supabase = Supabase.instance.client;
 
-  int _selectedTab = 0;
+  int _selectedTab = 0; // 0: Semua, 1: Menunggu, 2: Dalam Proses, 3: Disetujui, 4: Ditolak
 
+  // Penampung data pengajuan bakat yang digabung dengan data siswa & bakat
   late Future<List<Map<String, dynamic>>> _dataFuture;
 
   final List<String> _tabs = [
@@ -34,18 +43,23 @@ class _PenilaianBakatPageState extends State<PenilaianBakatPage> {
     _dataFuture = _ambilDataPenilaian();
   }
 
-  // Mengambil data pengajuan, siswa, dan bakat
+  // ------------------------------------------------------------------
+  // 1. QUERY SUPABASE: Ambil seluruh pengajuan bakat + gabungkan siswa & bakat
+  // ------------------------------------------------------------------
   Future<List<Map<String, dynamic>>> _ambilDataPenilaian() async {
     try {
+      // 1. Ambil data pengajuan bakat diurutkan dari yang terbaru
       final pengajuan = await supabase
           .from('pengajuan_bakat')
           .select()
           .order('tanggal_pengajuan', ascending: false);
 
+      // 2. Ambil master data siswa untuk nama, kelas, dan foto
       final siswa = await supabase
           .from('siswa')
           .select('id_siswa, nama_siswa, kelas, foto_profil');
 
+      // 3. Ambil master data bakat untuk nama bakat dan kategori
       final bakat = await supabase
           .from('bakat')
           .select('id_bakat, nama_bakat, kategori');
@@ -65,6 +79,7 @@ class _PenilaianBakatPageState extends State<PenilaianBakatPage> {
 
       final hasil = <Map<String, dynamic>>[];
 
+      // 4. Gabungkan informasi ke dalam satu objek map per pengajuan
       for (final item in pengajuan) {
         final dataSiswa =
             siswaById[item['id_siswa'].toString()];
@@ -95,7 +110,11 @@ class _PenilaianBakatPageState extends State<PenilaianBakatPage> {
     }
   }
 
-  // Memuat ulang data
+  // ==========================================
+  // REFRESH DATA
+  // ==========================================
+
+  // Memuat ulang data penilaian dari Supabase
   Future<void> _refreshData() async {
     final futureBaru = _ambilDataPenilaian();
 
@@ -106,7 +125,11 @@ class _PenilaianBakatPageState extends State<PenilaianBakatPage> {
     await futureBaru;
   }
 
-  // Menyamakan penulisan status
+  // ==========================================
+  // NORMALISASI STATUS
+  // ==========================================
+
+  // Menyamakan penulisan status agar filter tab bisa cocok (lowercase)
   String _normalisasiStatus(dynamic value) {
     final status = value?.toString().toLowerCase().trim() ?? '';
 
@@ -131,7 +154,11 @@ class _PenilaianBakatPageState extends State<PenilaianBakatPage> {
     }
   }
 
-  // Filter berdasarkan tab
+  // ==========================================
+  // FILTER DATA
+  // ==========================================
+
+  // Filter berdasarkan tab yang aktif; tab 0 = tampilkan semua
   List<Map<String, dynamic>> _filterData(
     List<Map<String, dynamic>> data,
   ) {
@@ -152,6 +179,11 @@ class _PenilaianBakatPageState extends State<PenilaianBakatPage> {
     }).toList();
   }
 
+  // ==========================================
+  // WARNA & LABEL STATUS
+  // ==========================================
+
+  // Warna dot/badge sesuai status pengajuan
   Color _warnaStatus(String status) {
     switch (_normalisasiStatus(status)) {
       case 'menunggu':
@@ -171,6 +203,7 @@ class _PenilaianBakatPageState extends State<PenilaianBakatPage> {
     }
   }
 
+  // Label yang ditampilkan pada badge status
   String _labelStatus(String status) {
     switch (_normalisasiStatus(status)) {
       case 'menunggu':
@@ -227,7 +260,7 @@ class _PenilaianBakatPageState extends State<PenilaianBakatPage> {
       ),
       body: Column(
         children: [
-          // Tab status
+          // Tab filter status pengajuan
           Padding(
             padding: const EdgeInsets.fromLTRB(14, 16, 14, 12),
             child: SingleChildScrollView(
@@ -243,7 +276,7 @@ class _PenilaianBakatPageState extends State<PenilaianBakatPage> {
             ),
           ),
 
-          // Daftar pengajuan
+          // Daftar pengajuan bakat berdasarkan filter tab
           Expanded(
             child: FutureBuilder<List<Map<String, dynamic>>>(
               future: _dataFuture,
@@ -368,7 +401,11 @@ class _PenilaianBakatPageState extends State<PenilaianBakatPage> {
     );
   }
 
-  // Tampilan tab
+  // ==========================================
+  // TAB FILTER
+  // ==========================================
+
+  // Tampilan tombol tab filter, aktif = ungu, tidak aktif = putih
   Widget _buildTab(String label, int index) {
     final selected = _selectedTab == index;
 
@@ -402,7 +439,11 @@ class _PenilaianBakatPageState extends State<PenilaianBakatPage> {
     );
   }
 
-  // Card pengajuan
+  // ==========================================
+  // CARD PENGAJUAN
+  // ==========================================
+
+  // Kartu ringkasan tiap pengajuan: foto, nama, bakat, kelas, dan badge status
   Widget _buildPengajuanCard(Map<String, dynamic> item) {
     final nama = item['nama_siswa']?.toString() ?? '-';
     final bakat = item['nama_bakat']?.toString() ?? '-';
@@ -430,6 +471,7 @@ class _PenilaianBakatPageState extends State<PenilaianBakatPage> {
       ),
       child: Row(
         children: [
+          // Foto atau inisial siswa
           ClipOval(
             child: Container(
               width: 46,
@@ -472,6 +514,7 @@ class _PenilaianBakatPageState extends State<PenilaianBakatPage> {
                   ),
                 ),
                 const SizedBox(height: 6),
+                // Badge status pengajuan
                 Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 8,
@@ -504,6 +547,11 @@ class _PenilaianBakatPageState extends State<PenilaianBakatPage> {
     );
   }
 
+  // ==========================================
+  // AVATAR INISIAL
+  // ==========================================
+
+  // Tampilan fallback jika foto profil tidak tersedia
   Widget _buildAvatar(String nama) {
     return Center(
       child: Text(

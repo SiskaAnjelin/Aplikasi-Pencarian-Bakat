@@ -1,3 +1,9 @@
+// ------------------------------------------------------------------
+// HALAMAN: BAKAT SAYA (SISWA)
+// Menampilkan riwayat pengajuan bakat yang diajukan oleh siswa yang login,
+// lengkap dengan filter kategori (Seni / Akademik) dan status verifikasi.
+// ------------------------------------------------------------------
+
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -11,9 +17,11 @@ class BakatSayaPage extends StatefulWidget {
 class _BakatSayaPageState extends State<BakatSayaPage> {
   final supabase = Supabase.instance.client;
 
+  // 0: Semua, 1: Seni, 2: Akademik
   int _selectedTab = 0;
   late Future<List<Map<String, dynamic>>> _bakatFuture;
 
+  // Warna tema antarmuka
   static const Color purple = Color(0xFF6C63FF);
   static const Color dark = Color(0xFF1A1A2E);
   static const Color background = Color(0xFFF8F9FC);
@@ -24,12 +32,15 @@ class _BakatSayaPageState extends State<BakatSayaPage> {
     _bakatFuture = _ambilBakatSaya();
   }
 
-  // AMBIL DATA BAKAT SISWA ASLI DARI SUPABASE
+  // ------------------------------------------------------------------
+  // 1. QUERY SUPABASE: Ambil bakat yang diajukan oleh siswa yang login
+  // ------------------------------------------------------------------
   Future<List<Map<String, dynamic>>> _ambilBakatSaya() async {
     final user = supabase.auth.currentUser;
     if (user == null) return [];
 
     try {
+      // Cari ID siswa dulu berdasarkan user yang lagi login
       final siswa = await supabase
           .from('siswa')
           .select('id_siswa')
@@ -38,6 +49,7 @@ class _BakatSayaPageState extends State<BakatSayaPage> {
 
       if (siswa == null) return [];
 
+      // Ambil pengajuan bakat siswa + join tabel bakat buat ambil nama & kategorinya
       final dataPengajuan = await supabase
           .from('pengajuan_bakat')
           .select(
@@ -49,6 +61,7 @@ class _BakatSayaPageState extends State<BakatSayaPage> {
 
       final List<Map<String, dynamic>> hasil = [];
 
+      // Rapikan format datanya supaya gampang dipanggil di UI list
       for (var item in dataPengajuan) {
         final bakat = item['bakat'] as Map<String, dynamic>? ?? {};
         hasil.add({
@@ -66,7 +79,9 @@ class _BakatSayaPageState extends State<BakatSayaPage> {
     }
   }
 
-  // REFRESH DATA
+  // ------------------------------------------------------------------
+  // 2. LOGIKA REFRESH & FILTER KATEGORI
+  // ------------------------------------------------------------------
   Future<void> _refresh() async {
     setState(() {
       _bakatFuture = _ambilBakatSaya();
@@ -74,7 +89,7 @@ class _BakatSayaPageState extends State<BakatSayaPage> {
     await _bakatFuture;
   }
 
-  // FILTER BERDASARKAN TAB KATEGORI
+  // Filter daftar bakat sesuai tab yang dipilih (Seni / Akademik)
   List<Map<String, dynamic>> _filterBakat(List<Map<String, dynamic>> list) {
     if (_selectedTab == 0) return list;
     final kategori = _selectedTab == 1 ? "Seni" : "Akademik";
@@ -84,6 +99,9 @@ class _BakatSayaPageState extends State<BakatSayaPage> {
     }).toList();
   }
 
+  // ------------------------------------------------------------------
+  // 3. TAMPILAN UTAMA HALAMAN
+  // ------------------------------------------------------------------
   @override
   Widget build(BuildContext context) {
     return Scaffold(

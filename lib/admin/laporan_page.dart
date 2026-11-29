@@ -1,3 +1,11 @@
+// ------------------------------------------------------------------
+// HALAMAN: LAPORAN (ADMIN)
+// Menampilkan data laporan dalam bentuk tabel yang dapat diunduh dan
+// dicetak sebagai PDF. Tersedia tiga tab laporan: Data Peserta,
+// Data Guru Juri, dan Jadwal Kegiatan. Menggunakan paket 'pdf' dan
+// 'printing' untuk membangkitkan dokumen PDF secara dinamis.
+// ------------------------------------------------------------------
+
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:pdf/pdf.dart';
