@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -14,28 +15,23 @@ class TambahSiswaPage extends StatefulWidget {
 }
 
 class _TambahSiswaPageState extends State<TambahSiswaPage> {
-  // Warna utama aplikasi
   static const Color purple = Color(0xFF6C5CE7);
   static const Color background = Color(0xFFF8F9FE);
   static const Color darkPurple = Color(0xFF29264F);
   static const Color green = Color(0xFF75C9A5);
   static const Color red = Color(0xFFF28B91);
 
-  // Koneksi Supabase
   final supabase = Supabase.instance.client;
 
-  // Controller input
   final _namaController = TextEditingController();
   final _noHpController = TextEditingController();
 
-  // Data pilihan awal
   String _selectedKelas = 'X RPL A';
   String _selectedJurusan = 'RPL';
+  String _selectedJenisKelamin = 'Laki-laki';
 
-  bool _statusAktif = true;
   bool _isSaving = false;
 
-  // Daftar jurusan
   final List<String> _jurusan = [
     'RPL',
     'TKJ',
@@ -43,14 +39,19 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> {
     'METRO',
   ];
 
-  // Daftar tingkat kelas
   final List<String> _tingkat = [
     'X',
     'XI',
     'XII',
   ];
 
-  // Jumlah rombel berdasarkan jurusan
+  final List<String> _jenisKelamin = [
+    'Laki-laki',
+    'Perempuan',
+  ];
+
+  bool get isEdit => widget.siswaData != null;
+
   List<String> get _rombel {
     if (_selectedJurusan == 'RPL' ||
         _selectedJurusan == 'TKJ') {
@@ -60,7 +61,6 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> {
     return ['A', 'B'];
   }
 
-  // Membuat daftar kelas secara otomatis
   List<String> get _kelas {
     final List<String> hasil = [];
 
@@ -73,22 +73,18 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> {
     return hasil;
   }
 
-  // Mengecek apakah halaman sedang dalam mode edit
-  bool get isEdit => widget.siswaData != null;
-
   @override
   void initState() {
     super.initState();
 
-    // Mengisi form jika sedang mengedit data
     if (isEdit) {
       final data = widget.siswaData!;
 
       _namaController.text =
-          (data['nama_siswa'] ?? data['nama'] ?? '').toString();
+          (data['nama_siswa'] ?? '').toString();
 
       _noHpController.text =
-          (data['no_hp'] ?? data['noHp'] ?? '').toString();
+          (data['no_hp'] ?? '').toString();
 
       _selectedJurusan =
           (data['jurusan'] ?? 'RPL').toString().toUpperCase();
@@ -97,42 +93,38 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> {
         _selectedJurusan = 'RPL';
       }
 
-      _selectedKelas = _normalisasiKelas(
-        (data['kelas'] ?? 'X RPL A').toString(),
-      );
+      final jenisKelamin =
+          (data['jenis_kelamin'] ?? 'Laki-laki').toString();
 
-      _statusAktif = data['status_aktif'] == false ? false : true;
-    }
-  }
+      _selectedJenisKelamin =
+          _jenisKelamin.contains(jenisKelamin)
+              ? jenisKelamin
+              : 'Laki-laki';
 
-  // Menyesuaikan format kelas lama dan baru
-  String _normalisasiKelas(String kelas) {
-    final value = kelas.trim().toUpperCase();
+      final kelasLama =
+          (data['kelas'] ?? 'X RPL A')
+              .toString()
+              .trim()
+              .toUpperCase();
 
-    if (_kelas.contains(value)) {
-      return value;
-    }
+      final parts = kelasLama.split(RegExp(r'\s+'));
 
-    for (final tingkat in _tingkat) {
-      if (value.startsWith(tingkat)) {
-        final huruf = RegExp(r'[A-D]').allMatches(value).toList();
-
-        final rombel = huruf.isNotEmpty
-            ? huruf.last.group(0)!
-            : 'A';
-
-        final hasil = '$tingkat $_selectedJurusan $rombel';
-
-        if (_kelas.contains(hasil)) {
-          return hasil;
+      if (parts.length >= 3 &&
+          _tingkat.contains(parts[0])) {
+        if (_jurusan.contains(parts[1])) {
+          _selectedJurusan = parts[1];
         }
+
+        final kelasBaru =
+            '${parts[0]} $_selectedJurusan ${parts.last}';
+
+        _selectedKelas = _kelas.contains(kelasBaru)
+            ? kelasBaru
+            : 'X $_selectedJurusan A';
       }
     }
-
-    return 'X $_selectedJurusan A';
   }
 
-  // Menampilkan pesan informasi
   void _showMessage(String message, Color color) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -142,13 +134,17 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> {
     );
   }
 
-  // Menyimpan atau memperbarui data siswa ke Supabase
   Future<void> _saveToSupabase() async {
     final nama = _namaController.text.trim();
+    final noHp = _noHpController.text.trim();
 
-    // Validasi nama siswa
     if (nama.isEmpty) {
       _showMessage('Nama siswa wajib diisi!', red);
+      return;
+    }
+
+    if (!_kelas.contains(_selectedKelas)) {
+      _showMessage('Silakan pilih kelas yang valid!', red);
       return;
     }
 
@@ -157,31 +153,26 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> {
     });
 
     try {
-      // Data yang akan dikirim ke Supabase
-      final payload = {
+      final Map<String, dynamic> payload = {
         'nama_siswa': nama,
+        'no_hp': noHp.isEmpty ? null : noHp,
+        'jurusan': _selectedJurusan,
         'kelas': _selectedKelas,
+        'jenis_kelamin': _selectedJenisKelamin,
       };
 
       if (isEdit) {
-        final data = widget.siswaData!;
+        final idSiswa = widget.siswaData!['id_siswa'];
 
-        // Update berdasarkan ID siswa
-        if (data['id_siswa'] != null) {
-          await supabase
-              .from('siswa')
-              .update(payload)
-              .eq('id_siswa', data['id_siswa']);
-        } else if (data['id'] != null) {
-          await supabase
-              .from('siswa')
-              .update(payload)
-              .eq('id', data['id']);
-        } else {
+        if (idSiswa == null) {
           throw Exception('ID siswa tidak ditemukan.');
         }
+
+        await supabase
+            .from('siswa')
+            .update(payload)
+            .eq('id_siswa', idSiswa);
       } else {
-        // Menambahkan data siswa baru
         await supabase
             .from('siswa')
             .insert(payload);
@@ -208,7 +199,6 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> {
     }
   }
 
-  // Dekorasi input teks
   InputDecoration _inputDecoration(String hint) {
     return InputDecoration(
       hintText: hint,
@@ -244,7 +234,6 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> {
     );
   }
 
-  // Widget label input
   Widget _label(String title) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 7),
@@ -259,7 +248,6 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> {
     );
   }
 
-  // Widget dropdown
   Widget _dropdown(
     List<String> items,
     String currentValue,
@@ -300,13 +288,9 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> {
     );
   }
 
-  // Widget status siswa
-  Widget _statusSiswa() {
+  Widget _jenisKelaminField() {
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 12,
-        vertical: 10,
-      ),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
@@ -316,67 +300,52 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> {
       ),
       child: Row(
         children: [
-          // Ikon status
           Container(
             width: 38,
             height: 38,
             decoration: BoxDecoration(
-              color: _statusAktif
-                  ? green.withOpacity(0.15)
-                  : red.withOpacity(0.15),
+              color: const Color(0xFFEDE9FF),
               borderRadius: BorderRadius.circular(10),
             ),
-            child: Icon(
-              Icons.verified_user_rounded,
-              color: _statusAktif ? green : red,
-              size: 21,
+            child: const Icon(
+              Icons.person_outline_rounded,
+              color: purple,
+              size: 22,
             ),
           ),
-
           const SizedBox(width: 10),
-
-          // Informasi status
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text(
-                  'Status Siswa',
+                  'Jenis Kelamin',
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
                     fontSize: 12,
                     color: darkPurple,
                   ),
                 ),
-                const SizedBox(height: 3),
-                Text(
-                  _statusAktif ? 'Aktif' : 'Nonaktif',
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: _statusAktif ? green : red,
-                    fontWeight: FontWeight.w600,
-                  ),
+                const SizedBox(height: 7),
+                _dropdown(
+                  _jenisKelamin,
+                  _selectedJenisKelamin,
+                  (value) {
+                    if (value != null) {
+                      setState(() {
+                        _selectedJenisKelamin = value;
+                      });
+                    }
+                  },
                 ),
               ],
             ),
-          ),
-
-          // Switch status
-          Switch(
-            value: _statusAktif,
-            activeColor: purple,
-            onChanged: (value) {
-              setState(() {
-                _statusAktif = value;
-              });
-            },
           ),
         ],
       ),
     );
   }
 
-  // Membersihkan controller ketika halaman ditutup
   @override
   void dispose() {
     _namaController.dispose();
@@ -384,17 +353,13 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> {
     super.dispose();
   }
 
-  // Tampilan utama halaman
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: background,
-
-      // Area aman layar
       body: SafeArea(
         child: Column(
           children: [
-            // AppBar halaman
             Container(
               width: double.infinity,
               color: Colors.white,
@@ -411,7 +376,9 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> {
                   ),
                 ),
                 title: Text(
-                  isEdit ? 'Edit Data Siswa' : 'Tambah Data Siswa',
+                  isEdit
+                      ? 'Edit Data Siswa'
+                      : 'Tambah Data Siswa',
                   style: const TextStyle(
                     color: darkPurple,
                     fontWeight: FontWeight.bold,
@@ -420,12 +387,9 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> {
                 ),
               ),
             ),
-
-            // Isi halaman yang responsif dan dapat di-scroll
             Expanded(
               child: LayoutBuilder(
                 builder: (context, constraints) {
-                  // Membatasi lebar konten pada layar besar
                   final double contentWidth =
                       constraints.maxWidth > 700
                           ? 650
@@ -444,15 +408,16 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> {
                           maxWidth: contentWidth,
                         ),
                         child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                          crossAxisAlignment:
+                              CrossAxisAlignment.start,
                           children: [
-                            // Informasi halaman
                             Container(
                               width: double.infinity,
                               padding: const EdgeInsets.all(14),
                               decoration: BoxDecoration(
                                 color: const Color(0xFFEDE9FF),
-                                borderRadius: BorderRadius.circular(12),
+                                borderRadius:
+                                    BorderRadius.circular(12),
                               ),
                               child: Row(
                                 children: [
@@ -480,7 +445,6 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> {
 
                             const SizedBox(height: 20),
 
-                            // Input nama siswa
                             _label('Nama Siswa *'),
                             TextField(
                               controller: _namaController,
@@ -494,7 +458,6 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> {
 
                             const SizedBox(height: 17),
 
-                            // Input nomor HP
                             _label('Nomor HP / WhatsApp'),
                             TextField(
                               controller: _noHpController,
@@ -507,7 +470,21 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> {
 
                             const SizedBox(height: 17),
 
-                            // Dropdown jurusan
+                            _label('Jenis Kelamin *'),
+                            _dropdown(
+                              _jenisKelamin,
+                              _selectedJenisKelamin,
+                              (value) {
+                                if (value != null) {
+                                  setState(() {
+                                    _selectedJenisKelamin = value;
+                                  });
+                                }
+                              },
+                            ),
+
+                            const SizedBox(height: 17),
+
                             _label('Jurusan *'),
                             _dropdown(
                               _jurusan,
@@ -517,17 +494,16 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> {
                                   setState(() {
                                     _selectedJurusan = value;
 
-                                    // Menyesuaikan kelas saat jurusan berubah
-                                    final bagianKelas =
-                                        _selectedKelas.split(' ');
-
                                     final tingkat =
-                                        bagianKelas.isNotEmpty
-                                            ? bagianKelas.first
-                                            : 'X';
+                                        _selectedKelas.split(' ').first;
+
+                                    final kelasBaru =
+                                        '$tingkat $_selectedJurusan A';
 
                                     _selectedKelas =
-                                        '$tingkat $_selectedJurusan A';
+                                        _kelas.contains(kelasBaru)
+                                            ? kelasBaru
+                                            : 'X $_selectedJurusan A';
                                   });
                                 }
                               },
@@ -535,7 +511,6 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> {
 
                             const SizedBox(height: 17),
 
-                            // Dropdown kelas
                             _label('Kelas *'),
                             _dropdown(
                               _kelas,
@@ -549,14 +524,8 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> {
                               },
                             ),
 
-                            const SizedBox(height: 22),
-
-                            // Pengaturan status siswa
-                            _statusSiswa(),
-
                             const SizedBox(height: 28),
 
-                            // Tombol simpan
                             SizedBox(
                               width: double.infinity,
                               height: 48,
@@ -571,14 +540,16 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> {
                                   foregroundColor: Colors.white,
                                   elevation: 0,
                                   shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(11),
+                                    borderRadius:
+                                        BorderRadius.circular(11),
                                   ),
                                 ),
                                 child: _isSaving
                                     ? const SizedBox(
                                         width: 20,
                                         height: 20,
-                                        child: CircularProgressIndicator(
+                                        child:
+                                            CircularProgressIndicator(
                                           color: Colors.white,
                                           strokeWidth: 2,
                                         ),
@@ -600,7 +571,8 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> {
                                                 : 'Simpan Data Siswa',
                                             style: const TextStyle(
                                               fontSize: 13,
-                                              fontWeight: FontWeight.bold,
+                                              fontWeight:
+                                                  FontWeight.bold,
                                             ),
                                           ),
                                         ],

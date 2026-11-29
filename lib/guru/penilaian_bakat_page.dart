@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -19,44 +20,44 @@ class _PenilaianBakatPageState extends State<PenilaianBakatPage> {
 
   late Future<List<Map<String, dynamic>>> _dataFuture;
 
+  final List<String> _tabs = [
+    'Semua',
+    'Menunggu',
+    'Dalam Proses',
+    'Disetujui',
+    'Ditolak',
+  ];
+
   @override
   void initState() {
     super.initState();
     _dataFuture = _ambilDataPenilaian();
   }
 
-  // ambil data pengajuan, siswa, dan bakat dari supabase
+  // Mengambil data pengajuan, siswa, dan bakat
   Future<List<Map<String, dynamic>>> _ambilDataPenilaian() async {
     try {
-      // ambil semua pengajuan bakat
       final pengajuan = await supabase
           .from('pengajuan_bakat')
           .select()
           .order('tanggal_pengajuan', ascending: false);
 
-      debugPrint('JUMLAH PENGAJUAN: ${pengajuan.length}');
-      debugPrint('DATA PENGAJUAN: $pengajuan');
-
-      // ambil data siswa
       final siswa = await supabase
           .from('siswa')
           .select('id_siswa, nama_siswa, kelas, foto_profil');
-      debugPrint('JUMLAH SISWA: ${siswa.length}');
 
-      // ambil data bakat
       final bakat = await supabase
           .from('bakat')
           .select('id_bakat, nama_bakat, kategori');
 
-      debugPrint('JUMLAH BAKAT: ${bakat.length}');
+      debugPrint('JUMLAH PENGAJUAN: ${pengajuan.length}');
+      debugPrint('DATA PENGAJUAN: $pengajuan');
 
-      // buat pencocokan berdasarkan id siswa
       final siswaById = {
         for (final item in siswa)
           item['id_siswa'].toString(): item,
       };
 
-      // buat pencocokan berdasarkan id bakat
       final bakatById = {
         for (final item in bakat)
           item['id_bakat'].toString(): item,
@@ -64,7 +65,6 @@ class _PenilaianBakatPageState extends State<PenilaianBakatPage> {
 
       final hasil = <Map<String, dynamic>>[];
 
-      // gabungkan data pengajuan dengan siswa dan bakat
       for (final item in pengajuan) {
         final dataSiswa =
             siswaById[item['id_siswa'].toString()];
@@ -72,15 +72,12 @@ class _PenilaianBakatPageState extends State<PenilaianBakatPage> {
         final dataBakat =
             bakatById[item['id_bakat'].toString()];
 
-        debugPrint('ID PENGAJUAN: ${item['id_pengajuan']}');
-        debugPrint('DATA SISWA COCOK: $dataSiswa');
-        debugPrint('DATA BAKAT COCOK: $dataBakat');
-
         hasil.add({
           ...item,
           'nama_siswa':
               dataSiswa?['nama_siswa'] ?? 'Siswa tidak ditemukan',
-          'kelas': dataSiswa?['kelas'] ?? 'Kelas belum tersedia',
+          'kelas':
+              dataSiswa?['kelas'] ?? 'Kelas belum tersedia',
           'foto_profil': dataSiswa?['foto_profil'],
           'nama_bakat':
               dataBakat?['nama_bakat'] ?? 'Bakat tidak ditemukan',
@@ -98,16 +95,43 @@ class _PenilaianBakatPageState extends State<PenilaianBakatPage> {
     }
   }
 
-  // muat ulang data
+  // Memuat ulang data
   Future<void> _refreshData() async {
+    final futureBaru = _ambilDataPenilaian();
+
     setState(() {
-      _dataFuture = _ambilDataPenilaian();
+      _dataFuture = futureBaru;
     });
 
-    await _dataFuture;
+    await futureBaru;
   }
 
-  // filter data berdasarkan status
+  // Menyamakan penulisan status
+  String _normalisasiStatus(dynamic value) {
+    final status = value?.toString().toLowerCase().trim() ?? '';
+
+    switch (status) {
+      case 'pending':
+      case 'menunggu':
+        return 'menunggu';
+
+      case 'dalam proses':
+      case 'diproses':
+        return 'dalam proses';
+
+      case 'disetujui':
+      case 'diterima':
+        return 'disetujui';
+
+      case 'ditolak':
+        return 'ditolak';
+
+      default:
+        return status;
+    }
+  }
+
+  // Filter berdasarkan tab
   List<Map<String, dynamic>> _filterData(
     List<Map<String, dynamic>> data,
   ) {
@@ -120,17 +144,50 @@ class _PenilaianBakatPageState extends State<PenilaianBakatPage> {
       'menunggu',
       'dalam proses',
       'disetujui',
+      'ditolak',
     ][_selectedTab];
 
     return data.where((item) {
-      final status = item['status']
-              ?.toString()
-              .toLowerCase()
-              .trim() ??
-          '';
-
-      return status == statusDipilih;
+      return _normalisasiStatus(item['status']) == statusDipilih;
     }).toList();
+  }
+
+  Color _warnaStatus(String status) {
+    switch (_normalisasiStatus(status)) {
+      case 'menunggu':
+        return Colors.orange;
+
+      case 'dalam proses':
+        return Colors.blue;
+
+      case 'disetujui':
+        return Colors.green;
+
+      case 'ditolak':
+        return Colors.red;
+
+      default:
+        return Colors.grey;
+    }
+  }
+
+  String _labelStatus(String status) {
+    switch (_normalisasiStatus(status)) {
+      case 'menunggu':
+        return 'Menunggu';
+
+      case 'dalam proses':
+        return 'Dalam Proses';
+
+      case 'disetujui':
+        return 'Disetujui';
+
+      case 'ditolak':
+        return 'Ditolak';
+
+      default:
+        return status.isEmpty ? 'Belum ada status' : status;
+    }
   }
 
   @override
@@ -170,26 +227,23 @@ class _PenilaianBakatPageState extends State<PenilaianBakatPage> {
       ),
       body: Column(
         children: [
-          // tab status pengajuan
+          // Tab status
           Padding(
             padding: const EdgeInsets.fromLTRB(14, 16, 14, 12),
             child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: Row(
-                children: [
-                  _buildTab('Semua', 0),
-                  const SizedBox(width: 7),
-                  _buildTab('Menunggu', 1),
-                  const SizedBox(width: 7),
-                  _buildTab('Dalam Proses', 2),
-                  const SizedBox(width: 7),
-                  _buildTab('Disetujui', 3),
-                ],
+                children: List.generate(_tabs.length, (index) {
+                  return Padding(
+                    padding: const EdgeInsets.only(right: 7),
+                    child: _buildTab(_tabs[index], index),
+                  );
+                }),
               ),
             ),
           ),
 
-          // daftar pengajuan dari supabase
+          // Daftar pengajuan
           Expanded(
             child: FutureBuilder<List<Map<String, dynamic>>>(
               future: _dataFuture,
@@ -257,10 +311,10 @@ class _PenilaianBakatPageState extends State<PenilaianBakatPage> {
                 }
 
                 if (filteredData.isEmpty) {
-                  return const Center(
+                  return Center(
                     child: Text(
-                      'Tidak ada pengajuan pada status ini',
-                      style: TextStyle(
+                      'Tidak ada pengajuan ${_tabs[_selectedTab].toLowerCase()}',
+                      style: const TextStyle(
                         color: Colors.grey,
                         fontSize: 12,
                       ),
@@ -314,7 +368,7 @@ class _PenilaianBakatPageState extends State<PenilaianBakatPage> {
     );
   }
 
-  // tampilan tab status
+  // Tampilan tab
   Widget _buildTab(String label, int index) {
     final selected = _selectedTab == index;
 
@@ -348,31 +402,17 @@ class _PenilaianBakatPageState extends State<PenilaianBakatPage> {
     );
   }
 
-  // card data pengajuan
+  // Card pengajuan
   Widget _buildPengajuanCard(Map<String, dynamic> item) {
-    final nama = item['nama_siswa'].toString();
-    final bakat = item['nama_bakat'].toString();
-    final kelas = item['kelas'].toString();
-    final status = item['status']?.toString() ?? 'Menunggu';
+    final nama = item['nama_siswa']?.toString() ?? '-';
+    final bakat = item['nama_bakat']?.toString() ?? '-';
+    final kelas = item['kelas']?.toString() ?? '-';
 
-    Color statusColor;
+    final statusAsli = item['status']?.toString() ?? '';
+    final status = _labelStatus(statusAsli);
+    final statusColor = _warnaStatus(statusAsli);
 
-    switch (status.toLowerCase().trim()) {
-      case 'menunggu':
-        statusColor = Colors.orange;
-        break;
-      case 'dalam proses':
-        statusColor = Colors.blue;
-        break;
-      case 'disetujui':
-        statusColor = Colors.green;
-        break;
-      case 'ditolak':
-        statusColor = Colors.red;
-        break;
-      default:
-        statusColor = Colors.grey;
-    }
+    final foto = item['foto_profil']?.toString() ?? '';
 
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
@@ -395,35 +435,15 @@ class _PenilaianBakatPageState extends State<PenilaianBakatPage> {
               width: 46,
               height: 46,
               color: const Color(0xFFE8E7FF),
-              child: item['foto_profil'] != null &&
-                      item['foto_profil'].toString().isNotEmpty
+              child: foto.isNotEmpty
                   ? Image.network(
-                      item['foto_profil'].toString(),
-                      fit: BoxFit.contain,
-                      alignment: Alignment.center,
+                      foto,
+                      fit: BoxFit.cover,
                       errorBuilder: (context, error, stackTrace) {
-                        return Center(
-                          child: Text(
-                            nama.isNotEmpty ? nama[0].toUpperCase() : '?',
-                            style: const TextStyle(
-                              color: purple,
-                              fontSize: 17,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        );
+                        return _buildAvatar(nama);
                       },
                     )
-                  : Center(
-                      child: Text(
-                        nama.isNotEmpty ? nama[0].toUpperCase() : '?',
-                        style: const TextStyle(
-                          color: purple,
-                          fontSize: 17,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
+                  : _buildAvatar(nama),
             ),
           ),
           const SizedBox(width: 10),
@@ -480,6 +500,19 @@ class _PenilaianBakatPageState extends State<PenilaianBakatPage> {
             size: 20,
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildAvatar(String nama) {
+    return Center(
+      child: Text(
+        nama.isNotEmpty ? nama[0].toUpperCase() : '?',
+        style: const TextStyle(
+          color: purple,
+          fontSize: 17,
+          fontWeight: FontWeight.bold,
+        ),
       ),
     );
   }

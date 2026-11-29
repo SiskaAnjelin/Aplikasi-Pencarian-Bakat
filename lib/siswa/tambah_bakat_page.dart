@@ -9,57 +9,105 @@ class TambahBakatPage extends StatefulWidget {
 }
 
 class _TambahBakatPageState extends State<TambahBakatPage> {
-  static const Color purple = Color(0xFF6C5CFF);
+  static const Color purple = Color(0xFF6C63FF);
+  static const Color lightPurple = Color(0xFFEDEBFF);
   static const Color darkPurple = Color(0xFF29264F);
+  static const Color green = Color(0xFF75C9A5);
+  static const Color red = Color(0xFFF28B91);
 
   final supabase = Supabase.instance.client;
   final _formKey = GlobalKey<FormState>();
 
-  final TextEditingController _namaSiswaController =
-      TextEditingController();
-
-  final TextEditingController _kelasController =
-      TextEditingController();
-
   final TextEditingController _namaBakatController =
       TextEditingController();
-
   final TextEditingController _deskripsiController =
       TextEditingController();
 
+  Map<String, dynamic>? _dataSiswa;
+
   String? _selectedKategori;
+
+  bool _isLoading = true;
   bool _isSaving = false;
 
-  final List<String> _kategoriList = [
+  final List<String> _kategoriBakat = [
     'Seni',
+    'Akademik',
     'Olahraga',
     'Musik',
-    'Akademik',
-    'Teknologi',
-    'Bahasa',
-    'Multimedia',
-    'Coding',
   ];
 
   @override
+  void initState() {
+    super.initState();
+    _loadDataSiswa();
+  }
+
+  @override
   void dispose() {
-    _namaSiswaController.dispose();
-    _kelasController.dispose();
     _namaBakatController.dispose();
     _deskripsiController.dispose();
     super.dispose();
   }
 
-  // SIMPAN DATA BAKAT
+  Future<void> _loadDataSiswa() async {
+    try {
+      final user = supabase.auth.currentUser;
+
+      if (user == null) {
+        throw Exception('Pengguna belum login.');
+      }
+
+      final data = await supabase
+          .from('siswa')
+          .select('id_siswa, nama_siswa, kelas')
+          .eq('user_id', user.id)
+          .maybeSingle();
+
+      if (data == null) {
+        throw Exception('Data siswa tidak ditemukan.');
+      }
+
+      if (!mounted) return;
+
+      setState(() {
+        _dataSiswa = data;
+        _isLoading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        _isLoading = false;
+      });
+
+      _showMessage('Gagal mengambil data siswa: $e', red);
+    }
+  }
+
+  void _showMessage(String message, Color color) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: color,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+        ),
+      ),
+    );
+  }
+
   Future<void> _simpanBakat() async {
     if (!_formKey.currentState!.validate()) return;
 
+    if (_dataSiswa == null) {
+      _showMessage('Data siswa belum berhasil dimuat.', red);
+      return;
+    }
+
     if (_selectedKategori == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Silakan pilih kategori bakat!'),
-        ),
-      );
+      _showMessage('Silakan pilih kategori bakat!', red);
       return;
     }
 
@@ -74,19 +122,10 @@ class _TambahBakatPageState extends State<TambahBakatPage> {
         throw Exception('Silakan login terlebih dahulu.');
       }
 
-      // MENGAMBIL ID SISWA
-      final siswa = await supabase
-          .from('siswa')
-          .select('id_siswa')
-          .eq('user_id', user.id)
-          .maybeSingle();
+      final idSiswa = _dataSiswa!['id_siswa'];
 
-      if (siswa == null) {
-        throw Exception('Data siswa tidak ditemukan.');
-      }
-
-      // MENAMBAHKAN DATA BAKAT
-      final bakat = await supabase
+      // Menyimpan data bakat
+      final dataBakat = await supabase
           .from('bakat')
           .insert({
             'nama_bakat': _namaBakatController.text.trim(),
@@ -96,31 +135,27 @@ class _TambahBakatPageState extends State<TambahBakatPage> {
           .select('id_bakat')
           .single();
 
-      // MENYIMPAN PENGAJUAN SISWA
+      // Menyimpan pengajuan bakat siswa
       await supabase.from('pengajuan_bakat').insert({
-        'id_siswa': siswa['id_siswa'],
-        'id_bakat': bakat['id_bakat'],
-        'status': 'pending',
+        'id_siswa': idSiswa,
+        'id_bakat': dataBakat['id_bakat'],
+        'status': 'Menunggu',
       });
 
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Pengajuan bakat berhasil dikirim!'),
-          backgroundColor: Colors.green,
-        ),
+      _showMessage(
+        'Pengajuan bakat berhasil dikirim!',
+        green,
       );
 
       Navigator.pop(context, true);
     } catch (e) {
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Gagal menyimpan bakat: $e'),
-          backgroundColor: Colors.red,
-        ),
+      _showMessage(
+        'Gagal menyimpan pengajuan: $e',
+        red,
       );
     } finally {
       if (mounted) {
@@ -131,69 +166,173 @@ class _TambahBakatPageState extends State<TambahBakatPage> {
     }
   }
 
-  // INPUT FORM
-  Widget _buildInput({
+  Widget _buildLabel(String text) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Text(
+        text,
+        style: const TextStyle(
+          fontSize: 13,
+          fontWeight: FontWeight.w600,
+          color: darkPurple,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTextField({
     required String label,
     required String hint,
     required TextEditingController controller,
+    int maxLines = 1,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          label,
-          style: const TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w500,
-            color: Colors.black87,
-          ),
-        ),
-        const SizedBox(height: 6),
+        _buildLabel(label),
         TextFormField(
           controller: controller,
-          style: const TextStyle(fontSize: 13),
+          maxLines: maxLines,
+          validator: (value) {
+            if (value == null || value.trim().isEmpty) {
+              return '$label tidak boleh kosong';
+            }
+            return null;
+          },
           decoration: InputDecoration(
             hintText: hint,
             hintStyle: const TextStyle(
-              fontSize: 12,
-              color: Colors.black54,
-            ),
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 13,
-              vertical: 13,
+              color: Colors.grey,
+              fontSize: 13,
             ),
             filled: true,
-            fillColor: Colors.white,
+            fillColor: const Color(0xFFF8F7FF),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 15,
+              vertical: 14,
+            ),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide.none,
+            ),
             enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(22),
+              borderRadius: BorderRadius.circular(12),
               borderSide: const BorderSide(
-                color: Color(0xFF77718F),
-                width: 0.8,
+                color: Color(0xFFE8E5FF),
               ),
             ),
             focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(22),
+              borderRadius: BorderRadius.circular(12),
               borderSide: const BorderSide(
                 color: purple,
-                width: 1.2,
-              ),
-            ),
-            errorBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(22),
-              borderSide: const BorderSide(
-                color: Colors.red,
-              ),
-            ),
-            focusedErrorBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(22),
-              borderSide: const BorderSide(
-                color: Colors.red,
+                width: 1.5,
               ),
             ),
           ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildDataSiswa() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(15),
+      decoration: BoxDecoration(
+        color: lightPurple,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Row(
+            children: [
+              Icon(
+                Icons.person_outline,
+                color: purple,
+                size: 20,
+              ),
+              SizedBox(width: 8),
+              Text(
+                'Data Siswa',
+                style: TextStyle(
+                  color: darkPurple,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 14,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text(
+            _dataSiswa?['nama_siswa']?.toString() ?? '-',
+            style: const TextStyle(
+              color: darkPurple,
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Kelas ${_dataSiswa?['kelas']?.toString() ?? '-'}',
+            style: const TextStyle(
+              color: Colors.black54,
+              fontSize: 12,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildKategori() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildLabel('Kategori Bakat'),
+        DropdownButtonFormField<String>(
+          value: _selectedKategori,
+          isExpanded: true,
+          decoration: InputDecoration(
+            hintText: 'Pilih kategori bakat',
+            hintStyle: const TextStyle(
+              color: Colors.grey,
+              fontSize: 13,
+            ),
+            filled: true,
+            fillColor: const Color(0xFFF8F7FF),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 15,
+              vertical: 12,
+            ),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide.none,
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(
+                color: Color(0xFFE8E5FF),
+              ),
+            ),
+          ),
+          items: _kategoriBakat.map((kategori) {
+            return DropdownMenuItem<String>(
+              value: kategori,
+              child: Text(
+                kategori,
+                style: const TextStyle(fontSize: 13),
+              ),
+            );
+          }).toList(),
+          onChanged: (value) {
+            setState(() {
+              _selectedKategori = value;
+            });
+          },
           validator: (value) {
-            if (value == null || value.trim().isEmpty) {
-              return 'Bagian ini wajib diisi';
+            if (value == null) {
+              return 'Silakan pilih kategori bakat';
             }
             return null;
           },
@@ -205,270 +344,162 @@ class _TambahBakatPageState extends State<TambahBakatPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
-      body: SafeArea(
-        child: Form(
-          key: _formKey,
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              // Padding menyesuaikan lebar layar
-              final horizontalPadding =
-                  constraints.maxWidth > 600 ? 40.0 : 24.0;
-
-              return SingleChildScrollView(
-                physics: const BouncingScrollPhysics(),
-                padding: EdgeInsets.fromLTRB(
-                  horizontalPadding,
-                  16,
-                  horizontalPadding,
-                  24,
-                ),
-                child: Center(
-                  child: ConstrainedBox(
-                    // Membatasi lebar form pada layar besar,
-                    // tetapi tetap fleksibel pada layar kecil.
-                    constraints: const BoxConstraints(
-                      maxWidth: 600,
+      backgroundColor: const Color(0xFFF8F7FC),
+      appBar: AppBar(
+        backgroundColor: Colors.white,
+        elevation: 0,
+        centerTitle: true,
+        iconTheme: const IconThemeData(color: darkPurple),
+        title: const Text(
+          'Tambah Bakat',
+          style: TextStyle(
+            color: darkPurple,
+            fontSize: 17,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+      ),
+      body: _isLoading
+          ? const Center(
+              child: CircularProgressIndicator(color: purple),
+            )
+          : _dataSiswa == null
+              ? Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.person_off_outlined,
+                          size: 48,
+                          color: purple,
+                        ),
+                        const SizedBox(height: 12),
+                        const Text(
+                          'Data siswa tidak ditemukan.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: darkPurple),
+                        ),
+                        const SizedBox(height: 15),
+                        ElevatedButton(
+                          onPressed: () {
+                            setState(() {
+                              _isLoading = true;
+                            });
+                            _loadDataSiswa();
+                          },
+                          child: const Text('Coba Lagi'),
+                        ),
+                      ],
                     ),
+                  ),
+                )
+              : SingleChildScrollView(
+                  padding: const EdgeInsets.all(20),
+                  child: Form(
+                    key: _formKey,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        // HEADER
-                        Row(
-                          children: [
-                            IconButton(
-                              onPressed: () {
-                                Navigator.pop(context);
-                              },
-                              padding: EdgeInsets.zero,
-                              constraints: const BoxConstraints(),
-                              icon: const Icon(
-                                Icons.arrow_back,
-                                size: 22,
-                                color: Colors.black,
-                              ),
-                            ),
-                            const SizedBox(width: 10),
-                            const Expanded(
-                              child: Text(
-                                'Tambah Bakat (Form)',
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(17),
+                          decoration: BoxDecoration(
+                            color: purple,
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          child: const Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Yuk, Tambahkan Bakatmu!',
                                 style: TextStyle(
-                                  fontSize: 18,
+                                  color: Colors.white,
+                                  fontSize: 17,
                                   fontWeight: FontWeight.bold,
-                                  color: darkPurple,
                                 ),
                               ),
-                            ),
-                          ],
+                              SizedBox(height: 6),
+                              Text(
+                                'Ceritakan bakat dan kemampuan yang kamu miliki.',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 12,
+                                  height: 1.5,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
+                        const SizedBox(height: 22),
 
-                        const SizedBox(height: 32),
+                        _buildDataSiswa(),
 
-                        // NAMA SISWA
-                        _buildInput(
-                          label: 'Nama Siswa',
-                          hint: 'Masukkan nama siswa',
-                          controller: _namaSiswaController,
-                        ),
+                        const SizedBox(height: 22),
 
-                        const SizedBox(height: 18),
-
-                        // KELAS
-                        _buildInput(
-                          label: 'Kelas',
-                          hint: 'Masukkan kelas',
-                          controller: _kelasController,
-                        ),
-
-                        const SizedBox(height: 18),
-
-                        // NAMA BAKAT
-                        _buildInput(
+                        _buildTextField(
                           label: 'Nama Bakat',
-                          hint: 'Masukkan nama bakat',
+                          hint: 'Contoh: Menggambar',
                           controller: _namaBakatController,
                         ),
 
                         const SizedBox(height: 18),
 
-                        // KATEGORI
-                        const Text(
-                          'Kategori',
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w500,
-                            color: Colors.black87,
-                          ),
-                        ),
-
-                        const SizedBox(height: 8),
-
-                        DropdownButtonFormField<String>(
-                          value: _selectedKategori,
-                          isExpanded: true,
-                          icon: const Icon(
-                            Icons.keyboard_arrow_down,
-                            size: 20,
-                          ),
-                          decoration: InputDecoration(
-                            hintText: 'Pilih kategori',
-                            hintStyle: const TextStyle(
-                              fontSize: 12,
-                              color: Colors.black54,
-                            ),
-                            contentPadding:
-                                const EdgeInsets.symmetric(
-                              horizontal: 13,
-                              vertical: 13,
-                            ),
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(8),
-                              borderSide: const BorderSide(
-                                color: purple,
-                                width: 1,
-                              ),
-                            ),
-                            enabledBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(8),
-                              borderSide: const BorderSide(
-                                color: Color(0xFF77718F),
-                                width: 0.9,
-                              ),
-                            ),
-                            focusedBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(8),
-                              borderSide: const BorderSide(
-                                color: purple,
-                                width: 1.2,
-                              ),
-                            ),
-                          ),
-                          items: _kategoriList.map((kategori) {
-                            return DropdownMenuItem<String>(
-                              value: kategori,
-                              child: Text(
-                                kategori,
-                                style: const TextStyle(
-                                  fontSize: 13,
-                                  color: Colors.black87,
-                                ),
-                              ),
-                            );
-                          }).toList(),
-                          onChanged: (value) {
-                            setState(() {
-                              _selectedKategori = value;
-                            });
-                          },
-                        ),
+                        _buildKategori(),
 
                         const SizedBox(height: 18),
 
-                        // DESKRIPSI
-                        const Text(
-                          'Deskripsi',
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w500,
-                            color: Colors.black87,
-                          ),
-                        ),
-
-                        const SizedBox(height: 8),
-
-                        TextFormField(
+                        _buildTextField(
+                          label: 'Deskripsi Bakat',
+                          hint: 'Ceritakan bakat dan kemampuanmu...',
                           controller: _deskripsiController,
                           maxLines: 4,
-                          minLines: 2,
-                          style: const TextStyle(
-                            fontSize: 13,
-                          ),
-                          decoration: InputDecoration(
-                            hintText:
-                                'Ceritakan sedikit tentang bakatmu',
-                            hintStyle: const TextStyle(
-                              fontSize: 12,
-                              color: Colors.black54,
-                            ),
-                            contentPadding: const EdgeInsets.all(14),
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(20),
-                              borderSide: const BorderSide(
-                                color: Color(0xFF77718F),
-                              ),
-                            ),
-                            enabledBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(20),
-                              borderSide: const BorderSide(
-                                color: Color(0xFF77718F),
-                                width: 0.8,
-                              ),
-                            ),
-                            focusedBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(20),
-                              borderSide: const BorderSide(
-                                color: purple,
-                                width: 1.2,
-                              ),
-                            ),
-                          ),
-                          validator: (value) {
-                            if (value == null ||
-                                value.trim().isEmpty) {
-                              return 'Deskripsi wajib diisi';
-                            }
-                            return null;
-                          },
                         ),
 
                         const SizedBox(height: 28),
 
-                        // TOMBOL SIMPAN
                         SizedBox(
                           width: double.infinity,
+                          height: 48,
                           child: ElevatedButton(
-                            onPressed:
-                                _isSaving ? null : _simpanBakat,
+                            onPressed: _isSaving
+                                ? null
+                                : _simpanBakat,
                             style: ElevatedButton.styleFrom(
                               backgroundColor: purple,
-                              foregroundColor: Colors.white,
                               disabledBackgroundColor:
-                                  purple.withOpacity(0.6),
+                                  purple.withOpacity(0.5),
+                              foregroundColor: Colors.white,
                               elevation: 0,
-                              padding: const EdgeInsets.symmetric(
-                                vertical: 14,
-                              ),
                               shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(22),
+                                borderRadius: BorderRadius.circular(12),
                               ),
                             ),
                             child: _isSaving
                                 ? const SizedBox(
-                                    width: 20,
-                                    height: 20,
+                                    width: 21,
+                                    height: 21,
                                     child: CircularProgressIndicator(
                                       color: Colors.white,
                                       strokeWidth: 2,
                                     ),
                                   )
                                 : const Text(
-                                    'Simpan',
+                                    'Kirim Pengajuan',
                                     style: TextStyle(
-                                      fontSize: 14,
                                       fontWeight: FontWeight.bold,
+                                      fontSize: 14,
                                     ),
                                   ),
                           ),
                         ),
+
+                        const SizedBox(height: 20),
                       ],
                     ),
                   ),
                 ),
-              );
-            },
-          ),
-        ),
-      ),
     );
   }
 }
