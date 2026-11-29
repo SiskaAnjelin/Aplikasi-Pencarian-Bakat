@@ -1,9 +1,7 @@
-// ------------------------------------------------------------------
 // HALAMAN: FORM PENGAJUAN BAKAT BARU (SISWA)
 // Memungkinkan siswa mengajukan bakat baru ke sistem.
 // Menyimpan master bakat baru ke tabel 'bakat', lalu membuat relasi
 // pengajuan di tabel 'pengajuan_bakat' dengan status default 'Menunggu'.
-// ------------------------------------------------------------------
 
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -24,9 +22,9 @@ class _TambahBakatPageState extends State<TambahBakatPage> {
   static const Color red = Color(0xFFF28B91);
 
   final supabase = Supabase.instance.client;
-  final _formKey = GlobalKey<FormState>();
+  final _formKey = GlobalKey<FormState>(); // untuk memvalidasi input pada form
 
-  // Controller untuk input teks nama bakat dan deskripsi
+  // Controller untuk input teks nama bakat dan deskripsi yang dimasukkan siswa
   final TextEditingController _namaBakatController =
       TextEditingController();
   final TextEditingController _deskripsiController =
@@ -58,10 +56,10 @@ class _TambahBakatPageState extends State<TambahBakatPage> {
     super.dispose();
   }
 
-  // ------------------------------------------------------------------
+  
   // 1. QUERY SUPABASE: Ambil profil siswa untuk mengisi data form otomatis
-  // ------------------------------------------------------------------
-  Future<void> _loadDataSiswa() async {
+  
+  Future<void> _loadDataSiswa() async { //mengambil data siswa yang sedang login dari tabel siswa yang di supabase
     try {
       final user = supabase.auth.currentUser;
 
@@ -111,11 +109,11 @@ class _TambahBakatPageState extends State<TambahBakatPage> {
     );
   }
 
-  // ------------------------------------------------------------------
+  
   // 2. PROSES SIMPAN BAKAT DAN PENGAJUAN KE DATABASE
-  // ------------------------------------------------------------------
+  
   Future<void> _simpanBakat() async {
-    // Validasi kelengkapan form
+    // Validasi kelengkapan form sebelum data dikirim ke database
     if (!_formKey.currentState!.validate()) return;
 
     if (_dataSiswa == null) {
@@ -139,9 +137,9 @@ class _TambahBakatPageState extends State<TambahBakatPage> {
         throw Exception('Silakan login terlebih dahulu.');
       }
 
-      final idSiswa = _dataSiswa!['id_siswa'];
+      final idSiswa = _dataSiswa!['id_siswa']; //mengambil ID siswa yag sedang login
 
-      // 1. Simpan master bakat baru ke tabel 'bakat'
+      // 1. menyimpan informasi bakat baru ke tabel 'bakat'
       final dataBakat = await supabase
           .from('bakat')
           .insert({
@@ -152,13 +150,13 @@ class _TambahBakatPageState extends State<TambahBakatPage> {
           .select('id_bakat')
           .single();
 
-      // 2. Simpan catatan pengajuan bakat ke tabel 'pengajuan_bakat'
+      // 2. Simpan catatan pengajuan bakat ke tabel 'pengajuan_bakat' dengan status awal menunggu 
       await supabase.from('pengajuan_bakat').insert({
         'id_siswa': idSiswa,
   'id_bakat': dataBakat['id_bakat'],
   'status': 'Menunggu',
 });
-
+// ini bagian tampilan nya 
       if (!mounted) return;
 
       _showMessage(

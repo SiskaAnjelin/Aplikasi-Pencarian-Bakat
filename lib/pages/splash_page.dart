@@ -1,8 +1,6 @@
-// ------------------------------------------------------------------
 // HALAMAN: SPLASH SCREEN
 // Tampilan pembuka aplikasi saat pertama kali dijalankan.
 // Menampilkan logo Niskala, slogan, dan transisi ketuk menuju login.
-// ------------------------------------------------------------------
 
 import 'package:flutter/material.dart';
 
@@ -22,9 +20,7 @@ class _SplashPageState extends State<SplashPage> {
   // Mencegah double tap saat animasi transisi ke halaman login
   bool _isPressed = false;
 
-  // ------------------------------------------------------------------
   // Navigasi ke halaman login dengan sedikit delay animasi
-  // ------------------------------------------------------------------
   void _openLogin() async {
     if (_isPressed) return;
 
@@ -44,128 +40,139 @@ class _SplashPageState extends State<SplashPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
-      body: SafeArea(
+      body: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: _openLogin,
         child: LayoutBuilder(
           builder: (context, constraints) {
             // Ketuk di mana saja pada layar untuk masuk ke halaman login
-            return GestureDetector(
-              onTap: _openLogin,
-              child: SizedBox(
-                width: constraints.maxWidth,
-                height: constraints.maxHeight,
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(30),
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      // Background dasar putih
-                      const ColoredBox(
-                        color: Colors.white,
-                      ),
+            final screenWidth = constraints.maxWidth;
+            final screenHeight = constraints.maxHeight;
 
-                      // Dekorasi lingkaran kuning di sudut kanan atas
-                      Positioned(
-                        top: -32,
-                        right: -32,
-                        child: _circle(155, yellow),
-                      ),
-
-                      // Dekorasi lingkaran ungu di sudut kiri bawah
-                      Positioned(
-                        left: -55,
-                        bottom: 28,
-                        child: _circle(140, purple),
-                      ),
-
-                      // Dekorasi gelombang kuning di sudut kanan bawah
-                      Positioned(
-                        right: -20,
-                        bottom: -10,
-                        child: ClipPath(
-                          clipper: BottomWaveClipper(),
-                          child: Container(
-                            width: 160,
-                            height: 125,
-                            color: yellow,
-                          ),
-                        ),
-                      ),
-
-                      // Konten utama: Logo Niskala, judul, dan slogan
-                      Center(
-                        child: SingleChildScrollView(
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 20,
-                              vertical: 30,
-                            ),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Image.asset(
-                                  'assets/images/logo_niskala.png',
-                                  width: 200,
-                                  height: 170,
-                                  fit: BoxFit.contain,
-                                ),
-
-                                Transform.translate(
-                                  offset: const Offset(0, -12),
-                                  child: Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      const Text(
-                                        'Niskala',
-                                        style: TextStyle(
-                                          fontSize: 25,
-                                          fontWeight: FontWeight.w900,
-                                          letterSpacing: -0.6,
-                                          color: darkPurple,
-                                        ),
-                                      ),
-
-                                      const SizedBox(height: 5),
-
-                                      const Text(
-                                        'Menemukan Potensi yang Belum Terlihat',
-                                        textAlign: TextAlign.center,
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w600,
-                                          color: darkPurple,
-                                        ),
-                                      ),
-
-                                      const SizedBox(height: 16),
-
-                                      const Text(
-                                        'Klik Disini Untuk Masuk',
-                                        style: TextStyle(
-                                          fontSize: 8,
-                                          color: Colors.grey,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-
-                      // Efek highlight gelap transparan saat layar disentuh
-                      IgnorePointer(
-                        child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 250),
-                          color: Colors.black.withOpacity(
-                            _isPressed ? 0.0 : 0.13,
-                          ),
-                        ),
-                      ),
-                    ],
+            return SizedBox.expand(
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  // Background putih
+                  const ColoredBox(
+                    color: Colors.white,
                   ),
-                ),
+
+                  // Dekorasi lingkaran kanan atas
+                  Positioned(
+                    top: -screenHeight * 0.045,
+                    right: -screenWidth * 0.08,
+                    child: _circle(
+                      screenWidth * 0.38,
+                      yellow,
+                    ),
+                  ),
+
+                  // Dekorasi lingkaran kiri bawah
+                  Positioned(
+                    left: -screenWidth * 0.14,
+                    bottom: screenHeight * 0.04,
+                    child: _circle(
+                      screenWidth * 0.36,
+                      purple,
+                    ),
+                  ),
+
+                  // Dekorasi gelombang kanan bawah
+                  Positioned(
+                    right: -screenWidth * 0.05,
+                    bottom: -screenHeight * 0.015,
+                    child: ClipPath(
+                      clipper: BottomWaveClipper(),
+                      child: Container(
+                        width: screenWidth * 0.42,
+                        height: screenHeight * 0.17,
+                        color: yellow,
+                      ),
+                    ),
+                  ),
+
+                  // Konten utama
+                  Center(
+                    child: SingleChildScrollView(
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: screenWidth * 0.06,
+                          vertical: screenHeight * 0.04,
+                        ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            // Logo
+                            Image.asset(
+                              'assets/images/logo_niskala.png',
+                              width: screenWidth * 0.52,
+                              height: screenHeight * 0.22,
+                              fit: BoxFit.contain,
+                            ),
+
+                            Transform.translate(
+                              offset: Offset(
+                                0,
+                                -screenHeight * 0.015,
+                              ),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    'Niskala',
+                                    style: TextStyle(
+                                      fontSize: screenWidth * 0.065,
+                                      fontWeight: FontWeight.w900,
+                                      letterSpacing: -0.6,
+                                      color: darkPurple,
+                                    ),
+                                  ),
+
+                                  SizedBox(
+                                    height: screenHeight * 0.006,
+                                  ),
+
+                                  Text(
+                                    'Menemukan Potensi yang Belum Terlihat',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontSize: screenWidth * 0.031,
+                                      fontWeight: FontWeight.w600,
+                                      color: darkPurple,
+                                    ),
+                                  ),
+
+                                  SizedBox(
+                                    height: screenHeight * 0.02,
+                                  ),
+
+                                  Text(
+                                    'Klik Disini Untuk Masuk',
+                                    style: TextStyle(
+                                      fontSize: screenWidth * 0.022,
+                                      color: Colors.grey,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+
+                  // Efek sentuhan
+                  IgnorePointer(
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 250),
+                      color: Colors.black.withOpacity(
+                        _isPressed ? 0.0 : 0.13,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             );
           },
@@ -174,7 +181,6 @@ class _SplashPageState extends State<SplashPage> {
     );
   }
 
-  // Helper widget sederhana untuk membuat bentuk lingkaran dekoratif
   static Widget _circle(double size, Color color) {
     return Container(
       width: size,
@@ -187,9 +193,7 @@ class _SplashPageState extends State<SplashPage> {
   }
 }
 
-// ------------------------------------------------------------------
-// Custom Clipper untuk membuat lekukan gelombang di pojok kanan bawah
-// ------------------------------------------------------------------
+// Custom Clipper gelombang kanan bawah
 class BottomWaveClipper extends CustomClipper<Path> {
   @override
   Path getClip(Size size) {

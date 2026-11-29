@@ -1,8 +1,6 @@
-// ------------------------------------------------------------------
 // HALAMAN: DETAIL BAKAT (SISWA)
 // Menampilkan informasi lengkap mengenai satu bakat, status pengajuan siswa,
 // rekomendasi pengembangan dari guru juri, serta tombol untuk mengajukan bakat.
-// ------------------------------------------------------------------
 
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';

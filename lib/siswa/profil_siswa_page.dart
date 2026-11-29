@@ -1,8 +1,8 @@
-// ------------------------------------------------------------------
+
 // HALAMAN: PROFIL SISWA
 // Menampilkan identitas diri siswa (nama, kelas, foto profil),
 // informasi akun, serta opsi pengaturan dan logout dari aplikasi.
-// ------------------------------------------------------------------
+
 
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -33,9 +33,9 @@ class _ProfilSiswaPageState extends State<ProfilSiswaPage> {
     dataFuture = ambilDataSiswa();
   }
 
-  // ------------------------------------------------------------------
+  
   // 1. QUERY SUPABASE: Ambil detail profil siswa yang login
-  // ------------------------------------------------------------------
+
   Future<Map<String, dynamic>?> ambilDataSiswa() async {
     final supabase = Supabase.instance.client;
     final user = supabase.auth.currentUser;
