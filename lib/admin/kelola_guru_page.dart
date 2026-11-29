@@ -118,10 +118,26 @@ class _KelolaGuruPageState extends State<KelolaGuruPage> {
     if (konfirmasi != true) return;
 
     try {
-      await supabase
-          .from('guru')
-          .delete()
-          .eq('id', id);
+      // 1. Lepaskan relasi di jadwal_kegiatan jika guru ini ditugaskan
+      try {
+        await supabase
+            .from('jadwal_kegiatan')
+            .update({'id_guru': null})
+            .eq('id_guru', id);
+      } catch (_) {}
+
+      // 2. Hapus data guru (mendukung kolom id_guru atau id)
+      try {
+        await supabase
+            .from('guru')
+            .delete()
+            .eq('id_guru', id);
+      } catch (_) {
+        await supabase
+            .from('guru')
+            .delete()
+            .eq('id', id);
+      }
 
       if (!mounted) return;
 
@@ -502,7 +518,7 @@ class _KelolaGuruPageState extends State<KelolaGuruPage> {
                       await _editGuru(item);
                     } else if (value == 'hapus') {
                       await _hapusGuru(
-                        item['id'],
+                        item['id_guru'] ?? item['id'],
                         nama,
                       );
                     }
@@ -566,7 +582,7 @@ class _KelolaGuruPageState extends State<KelolaGuruPage> {
             size: 19,
           ),
           onPressed: () {
-            _hapusGuru(item['id'], nama);
+            _hapusGuru(item['id_guru'] ?? item['id'], nama);
           },
         ),
       ],

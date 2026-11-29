@@ -205,29 +205,20 @@ class _LoginPageState extends State<LoginPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: Colors.white,
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
-            return Center(
-              child: Container(
-                width: constraints.maxWidth,
-                height: constraints.maxHeight,
-                clipBehavior: Clip.hardEdge,
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(40),
-                ),
-                child: Stack(
-                  children: [
-                    // FORM LOGIN
-                    Positioned.fill(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 24,
-                        ),
-                        child: LayoutBuilder(
-                          builder: (context, innerConstraints) {
+            return Stack(
+              children: [
+                // FORM LOGIN
+                Positioned.fill(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 24,
+                    ),
+                    child: LayoutBuilder(
+                      builder: (context, innerConstraints) {
                             return SingleChildScrollView(
                               child: ConstrainedBox(
                                 constraints: BoxConstraints(
@@ -478,9 +469,7 @@ class _LoginPageState extends State<LoginPage> {
                       ),
                     ),
                   ],
-                ),
-              ),
-            );
+                );
           },
         ),
       ),

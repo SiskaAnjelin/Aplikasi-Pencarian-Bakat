@@ -152,11 +152,19 @@ class _DetailBakatGuruPageState
     // 1. MENGAMBIL DATA GURU
     // ======================================
 
-    final dataGuru = await supabase
+    var dataGuru = await supabase
         .from('guru')
-        .select('id_guru, nama_guru, bidang, user_id')
+        .select()
         .eq('user_id', user.id)
         .limit(2);
+
+    if (dataGuru.isEmpty && user.email != null && user.email!.isNotEmpty) {
+      dataGuru = await supabase
+          .from('guru')
+          .select()
+          .eq('email', user.email!)
+          .limit(2);
+    }
 
     if (dataGuru.isEmpty) {
       throw Exception('Data guru tidak ditemukan.');
@@ -170,10 +178,10 @@ class _DetailBakatGuruPageState
 
     final guru = Map<String, dynamic>.from(dataGuru.first);
 
-    final idGuru = guru['id_guru'].toString();
+    final idGuru = (guru['id_guru'] ?? guru['id'] ?? '').toString();
 
     final bidangGuru =
-        guru['bidang']?.toString() ?? '';
+        (guru['deskripsi'] ?? guru['bidang'] ?? '').toString();
 
     final kategoriGuru = getKategoriGuru(bidangGuru);
 

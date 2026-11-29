@@ -108,6 +108,30 @@ class _KelolaSiswaPageState extends State<KelolaSiswaPage> {
     if (konfirmasi != true) return;
 
     try {
+      // 1. Bersihkan / lepaskan relasi di tabel jadwal_kegiatan terlebih dahulu
+      try {
+        await supabase
+            .from('jadwal_kegiatan')
+            .update({'id_siswa': null})
+            .eq('id_siswa', id);
+      } catch (_) {
+        try {
+          await supabase
+              .from('jadwal_kegiatan')
+              .delete()
+              .eq('id_siswa', id);
+        } catch (_) {}
+      }
+
+      // 2. Hapus data pengajuan bakat milik siswa ini jika ada
+      try {
+        await supabase
+            .from('pengajuan_bakat')
+            .delete()
+            .eq('id_siswa', id);
+      } catch (_) {}
+
+      // 3. Hapus data siswa dari tabel siswa
       await supabase
           .from('siswa')
           .delete()

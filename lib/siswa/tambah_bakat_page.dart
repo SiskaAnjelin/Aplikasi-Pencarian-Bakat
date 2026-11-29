@@ -100,7 +100,7 @@ class _TambahBakatPageState extends State<TambahBakatPage> {
       await supabase.from('pengajuan_bakat').insert({
         'id_siswa': siswa['id_siswa'],
         'id_bakat': bakat['id_bakat'],
-        'status': 'pending',
+        'status': 'Menunggu',
       });
 
       if (!mounted) return;
