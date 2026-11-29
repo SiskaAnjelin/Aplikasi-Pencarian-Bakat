@@ -1,9 +1,3 @@
-// ------------------------------------------------------------------
-// HALAMAN: DETAIL JADWAL KEGIATAN (ADMIN)
-// Menampilkan seluruh jadwal kegiatan dari semua role (Admin, Guru, Siswa)
-// secara dinamis sesuai role akun yang login. Menampilkan nama bakat,
-// guru juri, waktu, tempat, dan status kegiatan dalam tampilan kartu.
-// ------------------------------------------------------------------
 
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -16,20 +10,25 @@ class DetailJadwalPage extends StatefulWidget {
 }
 
 class _DetailJadwalPageState extends State<DetailJadwalPage> {
-  // Koneksi Supabase
   final supabase = Supabase.instance.client;
 
-  // Warna utama aplikasi
   static const Color purple = Color(0xFF6C5CFF);
+  static const Color lightPurple = Color(0xFFEDEBFF);
   static const Color darkPurple = Color(0xFF29264F);
 
-  // Variabel untuk mengatur kondisi halaman
   bool _isLoading = true;
   String _role = '';
   String _error = '';
+  String _filterAktif = 'Semua';
 
-  // Menampung data jadwal
   List<Map<String, dynamic>> _jadwal = [];
+
+  final List<String> _filters = [
+    'Semua',
+    'Aktif',
+    'Selesai',
+    'Dibatalkan',
+  ];
 
   @override
   void initState() {
@@ -38,7 +37,7 @@ class _DetailJadwalPageState extends State<DetailJadwalPage> {
   }
 
   // ==========================================
-  // MENGAMBIL ROLE DAN DATA JADWAL
+  // MENGAMBIL DATA JADWAL
   // ==========================================
 
   Future<void> _fetchJadwal() async {
@@ -50,7 +49,6 @@ class _DetailJadwalPageState extends State<DetailJadwalPage> {
     });
 
     try {
-      // Mengambil user yang sedang login
       final user = supabase.auth.currentUser;
 
       if (user == null) {
@@ -60,7 +58,7 @@ class _DetailJadwalPageState extends State<DetailJadwalPage> {
       String role = '';
       String? idRole;
 
-      // Mengecek apakah akun merupakan siswa
+      // Mengecek akun siswa.
       final siswa = await supabase
           .from('siswa')
           .select('id_siswa')
@@ -71,7 +69,7 @@ class _DetailJadwalPageState extends State<DetailJadwalPage> {
         role = 'siswa';
         idRole = siswa['id_siswa'].toString();
       } else {
-        // Mengecek apakah akun merupakan guru
+        // Mengecek akun guru.
         final guru = await supabase
             .from('guru')
             .select('id_guru')
@@ -82,7 +80,7 @@ class _DetailJadwalPageState extends State<DetailJadwalPage> {
           role = 'guru';
           idRole = guru['id_guru'].toString();
         } else {
-          // Mengecek apakah akun merupakan admin
+          // Mengecek akun admin.
           final admin = await supabase
               .from('admin')
               .select('id_admin')
@@ -96,71 +94,28 @@ class _DetailJadwalPageState extends State<DetailJadwalPage> {
         }
       }
 
-      // Memastikan role akun ditemukan
       if (role.isEmpty || idRole == null) {
         throw Exception('Role akun tidak ditemukan.');
       }
 
-      List<Map<String, dynamic>> jadwalList = [];
+      // Mengambil jadwal sesuai role.
+      var query = supabase.from('jadwal_kegiatan').select();
 
-      // ======================================
-      // ADMIN: MENGAMBIL SEMUA JADWAL
-      // ======================================
-
-      if (role == 'admin') {
-        final response = await supabase
-            .from('jadwal_kegiatan')
-            .select()
-            .order('tanggal', ascending: true);
-
-        jadwalList = List<Map<String, dynamic>>.from(response);
+      if (role == 'siswa') {
+        query = query.eq('id_siswa', idRole);
+      } else if (role == 'guru') {
+        query = query.eq('id_guru', idRole);
       }
 
-      // ======================================
-      // GURU: JADWAL SESUAI ID GURU
-      // ======================================
+      final response = await query.order(
+        'tanggal',
+        ascending: true,
+      );
 
-      else if (role == 'guru') {
-        final response = await supabase
-            .from('jadwal_kegiatan')
-            .select()
-            .eq('id_guru', idRole)
-            .order('tanggal', ascending: true);
+      final jadwalList =
+          List<Map<String, dynamic>>.from(response);
 
-        jadwalList = List<Map<String, dynamic>>.from(response);
-      }
-
-      // ======================================
-      // SISWA: JADWAL SESUAI BAKAT DIAJUKAN
-      // ======================================
-
-      else if (role == 'siswa') {
-        final pengajuan = await supabase
-            .from('pengajuan_bakat')
-            .select('id_bakat')
-            .eq('id_siswa', idRole);
-
-        final List<String> idBakat = pengajuan
-            .map<String?>((item) => item['id_bakat']?.toString())
-            .whereType<String>()
-            .toSet()
-            .toList();
-
-        if (idBakat.isNotEmpty) {
-          final response = await supabase
-              .from('jadwal_kegiatan')
-              .select()
-              .inFilter('id_bakat', idBakat)
-              .order('tanggal', ascending: true);
-
-          jadwalList = List<Map<String, dynamic>>.from(response);
-        }
-      }
-
-      // ======================================
-      // MENGUMPULKAN ID GURU DAN BAKAT
-      // ======================================
-
+      // Mengambil ID guru dan bakat dari jadwal.
       final guruIds = jadwalList
           .map((item) => item['id_guru']?.toString())
           .whereType<String>()
@@ -176,14 +131,11 @@ class _DetailJadwalPageState extends State<DetailJadwalPage> {
       Map<String, Map<String, dynamic>> guruMap = {};
       Map<String, Map<String, dynamic>> bakatMap = {};
 
-      // ======================================
-      // MENGAMBIL DATA GURU
-      // ======================================
-
+      // Mengambil nama guru.
       if (guruIds.isNotEmpty) {
         final guruResponse = await supabase
             .from('guru')
-            .select('id_guru, nama_guru, deskripsi')
+            .select('id_guru, nama_guru')
             .inFilter('id_guru', guruIds);
 
         for (final item in guruResponse) {
@@ -192,10 +144,7 @@ class _DetailJadwalPageState extends State<DetailJadwalPage> {
         }
       }
 
-      // ======================================
-      // MENGAMBIL DATA BAKAT
-      // ======================================
-
+      // Mengambil informasi bakat.
       if (bakatIds.isNotEmpty) {
         final bakatResponse = await supabase
             .from('bakat')
@@ -208,10 +157,7 @@ class _DetailJadwalPageState extends State<DetailJadwalPage> {
         }
       }
 
-      // ======================================
-      // MENGGABUNGKAN DATA JADWAL
-      // ======================================
-
+      // Menggabungkan data jadwal dengan guru dan bakat.
       final hasil = jadwalList.map((item) {
         final guruId = item['id_guru']?.toString();
         final bakatId = item['id_bakat']?.toString();
@@ -222,7 +168,6 @@ class _DetailJadwalPageState extends State<DetailJadwalPage> {
         return {
           ...item,
           'nama_guru': dataGuru?['nama_guru'] ?? '-',
-          'bidang_guru': dataGuru?['deskripsi'] ?? '-',
           'nama_bakat': dataBakat?['nama_bakat'] ?? '-',
           'kategori_bakat': dataBakat?['kategori'] ?? '-',
         };
@@ -248,6 +193,44 @@ class _DetailJadwalPageState extends State<DetailJadwalPage> {
   }
 
   // ==========================================
+  // FILTER STATUS
+  // ==========================================
+
+  List<Map<String, dynamic>> get _jadwalTerfilter {
+    if (_filterAktif == 'Semua') {
+      return _jadwal;
+    }
+
+    return _jadwal.where((item) {
+      final status = (item['status'] ?? '')
+          .toString()
+          .toLowerCase()
+          .trim();
+
+      if (_filterAktif == 'Aktif') {
+        return [
+          'aktif',
+          'terdaftar',
+          'disetujui',
+        ].contains(status);
+      }
+
+      if (_filterAktif == 'Selesai') {
+        return status == 'selesai';
+      }
+
+      if (_filterAktif == 'Dibatalkan') {
+        return [
+          'dibatalkan',
+          'ditolak',
+        ].contains(status);
+      }
+
+      return false;
+    }).toList();
+  }
+
+  // ==========================================
   // FORMAT TANGGAL
   // ==========================================
 
@@ -256,12 +239,34 @@ class _DetailJadwalPageState extends State<DetailJadwalPage> {
     return DateTime.tryParse(tanggal.toString());
   }
 
-  String _formatHari(dynamic tanggal) {
+  String _formatTanggal(dynamic tanggal) {
     final date = _parseTanggal(tanggal);
-    return date?.day.toString() ?? '-';
+
+    if (date == null) return '-';
+
+    const bulan = [
+      'Januari',
+      'Februari',
+      'Maret',
+      'April',
+      'Mei',
+      'Juni',
+      'Juli',
+      'Agustus',
+      'September',
+      'Oktober',
+      'November',
+      'Desember',
+    ];
+
+    return '${date.day} ${bulan[date.month - 1]} ${date.year}';
   }
 
-  String _formatBulanTahun(dynamic tanggal) {
+  String _formatHari(dynamic tanggal) {
+    return _parseTanggal(tanggal)?.day.toString() ?? '-';
+  }
+
+  String _formatBulan(dynamic tanggal) {
     final date = _parseTanggal(tanggal);
     if (date == null) return '-';
 
@@ -271,20 +276,7 @@ class _DetailJadwalPageState extends State<DetailJadwalPage> {
       'Sep', 'Okt', 'Nov', 'Des',
     ];
 
-    return '${bulan[date.month - 1]}\n${date.year}';
-  }
-
-  String _formatTanggal(dynamic tanggal) {
-    final date = _parseTanggal(tanggal);
-    if (date == null) return '-';
-
-    const bulan = [
-      'Januari', 'Februari', 'Maret', 'April',
-      'Mei', 'Juni', 'Juli', 'Agustus',
-      'September', 'Oktober', 'November', 'Desember',
-    ];
-
-    return '${date.day} ${bulan[date.month - 1]} ${date.year}';
+    return bulan[date.month - 1];
   }
 
   // ==========================================
@@ -330,48 +322,142 @@ class _DetailJadwalPageState extends State<DetailJadwalPage> {
   }
 
   // ==========================================
-  // KARTU JADWAL RESPONSIF
+  // FILTER CHIP
   // ==========================================
 
-  Widget _kartuJadwal(
-    Map<String, dynamic> item,
-    double lebarLayar,
-  ) {
-    final namaKegiatan =
-        item['nama_kegiatan']?.toString() ?? '-';
+  Widget _buildFilter() {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: _filters.map((filter) {
+          final selected = _filterAktif == filter;
 
+          return Padding(
+            padding: const EdgeInsets.only(right: 9),
+            child: GestureDetector(
+              onTap: () {
+                setState(() {
+                  _filterAktif = filter;
+                });
+              },
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 12,
+                ),
+                decoration: BoxDecoration(
+                  color: selected ? purple : lightPurple,
+                  borderRadius: BorderRadius.circular(30),
+                ),
+                child: Text(
+                  filter,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: selected ? Colors.white : darkPurple,
+                  ),
+                ),
+              ),
+            ),
+          );
+        }).toList(),
+      ),
+    );
+  }
+
+  // ==========================================
+  // INFORMASI KEGIATAN
+  // ==========================================
+
+  Widget _infoRow(IconData icon, String value) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 7),
+      child: Row(
+        children: [
+          Icon(
+            icon,
+            size: 16,
+            color: Colors.grey.shade500,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              value,
+              style: const TextStyle(
+                fontSize: 12,
+                color: Colors.black54,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _detailRow(
+    IconData icon,
+    String label,
+    String value,
+  ) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: purple, size: 17),
+          const SizedBox(width: 9),
+          SizedBox(
+            width: 90,
+            child: Text(
+              label,
+              style: const TextStyle(
+                fontSize: 12,
+                color: Colors.black54,
+              ),
+            ),
+          ),
+          const Text(': ', style: TextStyle(fontSize: 12)),
+          Expanded(
+            child: Text(
+              value,
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: darkPurple,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ==========================================
+  // KARTU KEGIATAN
+  // ==========================================
+
+  Widget _kartuJadwal(Map<String, dynamic> item) {
+    final nama = item['nama_kegiatan']?.toString() ?? '-';
     final waktu = item['waktu']?.toString() ?? '-';
     final tempat = item['tempat']?.toString() ?? '-';
     final status = item['status']?.toString() ?? '-';
-
     final guru = item['nama_guru']?.toString() ?? '-';
-    final bidang = item['bidang_guru']?.toString() ?? '-';
-
     final bakat = item['nama_bakat']?.toString() ?? '-';
     final kategori = item['kategori_bakat']?.toString() ?? '-';
-
     final deskripsi =
         item['deskripsi_kegiatan']?.toString() ?? '-';
 
-    // Menyesuaikan ukuran berdasarkan lebar layar
-    final ukuranIkonTanggal = lebarLayar < 360 ? 56.0 : 65.0;
-    final ukuranJudul = lebarLayar < 360 ? 14.0 : 15.0;
-
     return Container(
-      width: double.infinity,
-      margin: const EdgeInsets.only(bottom: 16),
-      padding: EdgeInsets.all(lebarLayar < 360 ? 12 : 15),
+      margin: const EdgeInsets.only(bottom: 15),
+      padding: const EdgeInsets.all(15),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: Colors.grey.shade300,
-          width: 1.2,
-        ),
+        border: Border.all(color: Colors.grey.shade200),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.03),
-            blurRadius: 8,
+            color: Colors.black.withOpacity(0.035),
+            blurRadius: 9,
             offset: const Offset(0, 3),
           ),
         ],
@@ -379,15 +465,14 @@ class _DetailJadwalPageState extends State<DetailJadwalPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // BAGIAN TANGGAL DAN INFORMASI KEGIATAN
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Container(
-                width: ukuranIkonTanggal,
-                height: ukuranIkonTanggal,
+                width: 58,
+                height: 62,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFD3CFF8),
+                  color: lightPurple,
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Column(
@@ -395,57 +480,45 @@ class _DetailJadwalPageState extends State<DetailJadwalPage> {
                   children: [
                     Text(
                       _formatHari(item['tanggal']),
-                      style: TextStyle(
-                        fontSize: lebarLayar < 360 ? 18 : 20,
-                        fontWeight: FontWeight.w900,
+                      style: const TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.bold,
                         color: darkPurple,
                       ),
                     ),
                     Text(
-                      _formatBulanTahun(item['tanggal']),
-                      textAlign: TextAlign.center,
+                      _formatBulan(item['tanggal']),
                       style: const TextStyle(
-                        fontSize: 9,
-                        fontWeight: FontWeight.w600,
+                        fontSize: 11,
                         color: darkPurple,
-                        height: 1.1,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ],
                 ),
               ),
-
               const SizedBox(width: 12),
-
-              // Informasi kegiatan
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      namaKegiatan,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: ukuranJudul,
+                      nama,
+                      style: const TextStyle(
+                        fontSize: 15,
                         fontWeight: FontWeight.bold,
-                        color: Colors.black87,
+                        color: darkPurple,
                       ),
                     ),
-
-                    const SizedBox(height: 7),
-
+                    const SizedBox(height: 8),
                     _infoRow(
                       Icons.calendar_today_outlined,
                       _formatTanggal(item['tanggal']),
                     ),
-
-                    const SizedBox(height: 4),
-
-                    _infoRow(Icons.access_time, waktu),
-
-                    const SizedBox(height: 4),
-
+                    _infoRow(
+                      Icons.access_time,
+                      waktu,
+                    ),
                     _infoRow(
                       Icons.location_on_outlined,
                       tempat,
@@ -456,56 +529,38 @@ class _DetailJadwalPageState extends State<DetailJadwalPage> {
             ],
           ),
 
-          const SizedBox(height: 15),
-
-          Divider(color: Colors.grey.shade200),
-
           const SizedBox(height: 8),
+          Divider(color: Colors.grey.shade200),
+          const SizedBox(height: 10),
 
-          // DETAIL BAKAT
           _detailRow(
             Icons.category_outlined,
             'Nama Bakat',
             bakat,
           ),
-
-          const SizedBox(height: 10),
-
           _detailRow(
             Icons.interests_outlined,
             'Kategori',
             kategori,
           ),
-
-          const SizedBox(height: 10),
-
           _detailRow(
             Icons.person_outline,
             'Guru Juri',
             guru,
           ),
 
-          const SizedBox(height: 10),
+          const SizedBox(height: 5),
 
-          _detailRow(
-            Icons.school_outlined,
-            'Bidang Guru',
-            bidang,
-          ),
-
-          const SizedBox(height: 15),
-
-          // DESKRIPSI KEGIATAN
           const Text(
             'Deskripsi Kegiatan',
             style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.bold,
-              color: Colors.black87,
+              color: darkPurple,
             ),
           ),
 
-          const SizedBox(height: 7),
+          const SizedBox(height: 8),
 
           Container(
             width: double.infinity,
@@ -517,44 +572,45 @@ class _DetailJadwalPageState extends State<DetailJadwalPage> {
             child: Text(
               deskripsi.isEmpty ? '-' : deskripsi,
               style: const TextStyle(
-                fontSize: 11,
+                fontSize: 12,
                 height: 1.5,
                 color: Colors.black87,
               ),
             ),
           ),
 
-          const SizedBox(height: 15),
+          const SizedBox(height: 13),
 
-          // STATUS KEGIATAN
-          const Text(
-            'Status',
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.bold,
-              color: Colors.black87,
-            ),
-          ),
-
-          const SizedBox(height: 8),
-
-          Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 14,
-              vertical: 7,
-            ),
-            decoration: BoxDecoration(
-              color: _warnaStatus(status),
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Text(
-              status,
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.bold,
-                color: _warnaTeksStatus(status),
+          Row(
+            children: [
+              const Text(
+                'Status',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold,
+                  color: darkPurple,
+                ),
               ),
-            ),
+              const Spacer(),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 13,
+                  vertical: 7,
+                ),
+                decoration: BoxDecoration(
+                  color: _warnaStatus(status),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  status,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                    color: _warnaTeksStatus(status),
+                  ),
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -562,134 +618,50 @@ class _DetailJadwalPageState extends State<DetailJadwalPage> {
   }
 
   // ==========================================
-  // BARIS INFORMASI
-  // ==========================================
-
-  Widget _infoRow(IconData icon, String value) {
-    return Row(
-      children: [
-        Icon(
-          icon,
-          size: 13,
-          color: Colors.grey,
-        ),
-
-        const SizedBox(width: 5),
-
-        Expanded(
-          child: Text(
-            value,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              fontSize: 11,
-              color: Colors.grey,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  // ==========================================
-  // BARIS DETAIL
-  // ==========================================
-
-  Widget _detailRow(
-    IconData icon,
-    String label,
-    String value,
-  ) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(
-          icon,
-          color: purple,
-          size: 18,
-        ),
-
-        const SizedBox(width: 9),
-
-        SizedBox(
-          width: 90,
-          child: Text(
-            label,
-            style: const TextStyle(
-              fontSize: 11,
-              color: Colors.black54,
-            ),
-          ),
-        ),
-
-        const Text(
-          ': ',
-          style: TextStyle(fontSize: 11),
-        ),
-
-        Expanded(
-          child: Text(
-            value,
-            style: const TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
-              color: darkPurple,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  // ==========================================
-  // TAMPILAN KOSONG
+  // EMPTY STATE
   // ==========================================
 
   Widget _emptyState() {
     String pesan;
 
-    if (_role == 'siswa') {
-      pesan = 'Belum ada jadwal untuk bakat yang kamu ajukan.';
+    if (_filterAktif != 'Semua') {
+      pesan = 'Belum ada kegiatan dengan status $_filterAktif.';
+    } else if (_role == 'siswa') {
+      pesan = 'Data kegiatan akan muncul di sini.';
     } else if (_role == 'guru') {
-      pesan = 'Belum ada jadwal yang ditugaskan kepada kamu.';
+      pesan = 'Belum ada jadwal kegiatan yang ditugaskan.';
     } else {
-      pesan = 'Jadwal kegiatan belum tersedia.';
+      pesan = 'Data kegiatan akan muncul di sini.';
     }
 
     return Center(
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 55),
+        padding: const EdgeInsets.symmetric(horizontal: 20),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              Icons.calendar_month_outlined,
-              size: 55,
-              color: Colors.grey.shade400,
+            const Icon(
+              Icons.history_rounded,
+              size: 65,
+              color: Color(0xFFB9AEFF),
             ),
-
-            const SizedBox(height: 12),
-
+            const SizedBox(height: 20),
             const Text(
-              'Belum ada jadwal kegiatan',
+              'Belum ada riwayat kegiatan',
+              textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: 14,
+                fontSize: 16,
                 fontWeight: FontWeight.bold,
                 color: darkPurple,
               ),
             ),
-
-            const SizedBox(height: 5),
-
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 25),
-              child: Text(
-                pesan,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 11,
-                  color: Colors.grey,
-                ),
+            const SizedBox(height: 8),
+            Text(
+              pesan,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 13,
+                color: Colors.grey,
               ),
             ),
           ],
@@ -699,208 +671,161 @@ class _DetailJadwalPageState extends State<DetailJadwalPage> {
   }
 
   // ==========================================
-  // BUILD HALAMAN RESPONSIF
+  // BUILD
   // ==========================================
 
   @override
   Widget build(BuildContext context) {
+    final daftarJadwal = _jadwalTerfilter;
+
     return Scaffold(
       backgroundColor: Colors.white,
-
-      // SafeArea menjaga tampilan dari status bar
       body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            // Mengambil lebar layar yang tersedia
-            final lebarLayar = constraints.maxWidth;
-
-            // Padding menyesuaikan lebar layar
-            final paddingHorizontal =
-                lebarLayar < 360 ? 14.0 : 20.0;
-
-            return Column(
-              children: [
-                // ==================================
-                // HEADER
-                // ==================================
-
-                Padding(
-                  padding: EdgeInsets.fromLTRB(
-                    paddingHorizontal,
-                    12,
-                    paddingHorizontal,
-                    10,
-                  ),
-                  child: Row(
-                    children: [
-                      // Tombol kembali
-                      IconButton(
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(),
-                        onPressed: () {
-                          Navigator.pop(context);
-                        },
-                        icon: const Icon(
-                          Icons.arrow_back,
-                          color: Colors.black,
-                          size: 24,
-                        ),
-                      ),
-
-                      const SizedBox(width: 12),
-
-                      // Judul halaman
-                      const Expanded(
-                        child: Text(
-                          'Detail Jadwal',
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.black,
-                          ),
-                        ),
-                      ),
-
-                      // Tombol refresh
-                      IconButton(
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(),
-                        onPressed: _fetchJadwal,
-                        icon: const Icon(
-                          Icons.refresh_rounded,
-                          color: purple,
-                          size: 22,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-
-                // ==================================
-                // LABEL ROLE
-                // ==================================
-
-                if (_role.isNotEmpty)
-                  Padding(
-                    padding: EdgeInsets.fromLTRB(
-                      paddingHorizontal,
-                      0,
-                      paddingHorizontal,
-                      10,
+        child: Column(
+          children: [
+            // HEADER
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 12, 18, 15),
+              child: Row(
+                children: [
+                  IconButton(
+                    onPressed: () => Navigator.pop(context),
+                    icon: const Icon(
+                      Icons.arrow_back,
+                      color: darkPurple,
+                      size: 27,
                     ),
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        _role == 'admin'
-                            ? 'Semua Jadwal'
-                            : _role == 'guru'
-                                ? 'Jadwal Penilaian Saya'
-                                : 'Jadwal Kegiatan Saya',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: Colors.black54,
-                          fontWeight: FontWeight.w500,
-                        ),
+                  ),
+                  const SizedBox(width: 10),
+                  const Expanded(
+                    child: Text(
+                      'Riwayat Kegiatan',
+                      style: TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.bold,
+                        color: darkPurple,
                       ),
                     ),
                   ),
+                  IconButton(
+                    onPressed: _fetchJadwal,
+                    icon: const Icon(
+                      Icons.refresh_rounded,
+                      color: purple,
+                      size: 27,
+                    ),
+                  ),
+                ],
+              ),
+            ),
 
-                // ==================================
-                // ISI HALAMAN
-                // ==================================
+            // JUDUL DAN DESKRIPSI
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 10, 20, 22),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Daftar Riwayat Pengujian',
+                    style: TextStyle(
+                      fontSize: 21,
+                      fontWeight: FontWeight.bold,
+                      color: darkPurple,
+                    ),
+                  ),
+                  const SizedBox(height: 9),
+                  const Text(
+                    'Pantau kegiatan dan pengujian bakat siswa.',
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: Colors.grey,
+                    ),
+                  ),
+                  const SizedBox(height: 23),
+                  _buildFilter(),
+                ],
+              ),
+            ),
 
-                Expanded(
-                  child: _isLoading
-
-                      // Tampilan loading
-                      ? const Center(
-                          child: CircularProgressIndicator(
-                            color: purple,
+            // ISI HALAMAN
+            Expanded(
+              child: _isLoading
+                  ? const Center(
+                      child: CircularProgressIndicator(
+                        color: purple,
+                      ),
+                    )
+                  : _error.isNotEmpty
+                      ? Center(
+                          child: Padding(
+                            padding: const EdgeInsets.all(20),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.error_outline,
+                                  color: Colors.red,
+                                  size: 42,
+                                ),
+                                const SizedBox(height: 10),
+                                Text(
+                                  _error,
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(fontSize: 13),
+                                ),
+                                const SizedBox(height: 12),
+                                ElevatedButton(
+                                  onPressed: _fetchJadwal,
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: purple,
+                                    foregroundColor: Colors.white,
+                                  ),
+                                  child: const Text('Coba Lagi'),
+                                ),
+                              ],
+                            ),
                           ),
                         )
-
-                      // Tampilan error
-                      : _error.isNotEmpty
-                          ? Center(
-                              child: SingleChildScrollView(
-                                padding: const EdgeInsets.all(20),
-                                child: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    const Icon(
-                                      Icons.error_outline,
-                                      color: Colors.red,
-                                      size: 40,
-                                    ),
-
-                                    const SizedBox(height: 10),
-
-                                    Text(
-                                      _error,
-                                      textAlign: TextAlign.center,
-                                      style: const TextStyle(
-                                        fontSize: 12,
-                                      ),
-                                    ),
-
-                                    const SizedBox(height: 12),
-
-                                    ElevatedButton(
-                                      onPressed: _fetchJadwal,
-                                      style: ElevatedButton.styleFrom(
-                                        backgroundColor: purple,
-                                        foregroundColor: Colors.white,
-                                      ),
-                                      child: const Text('Coba Lagi'),
-                                    ),
-                                  ],
-                                ),
+                      : daftarJadwal.isEmpty
+                          ? RefreshIndicator(
+                              color: purple,
+                              onRefresh: _fetchJadwal,
+                              child: ListView(
+                                physics:
+                                    const AlwaysScrollableScrollPhysics(),
+                                children: [
+                                  SizedBox(
+                                    height: MediaQuery.of(context)
+                                            .size
+                                            .height *
+                                        0.58,
+                                    child: _emptyState(),
+                                  ),
+                                ],
                               ),
                             )
-
-                          // Tampilan ketika jadwal kosong
-                          : _jadwal.isEmpty
-                              ? RefreshIndicator(
-                                  color: purple,
-                                  onRefresh: _fetchJadwal,
-                                  child: ListView(
-                                    physics:
-                                        const AlwaysScrollableScrollPhysics(),
-                                    children: [
-                                      SizedBox(
-                                        height: constraints.maxHeight * 0.6,
-                                        child: _emptyState(),
-                                      ),
-                                    ],
-                                  ),
-                                )
-
-                              // Tampilan daftar jadwal
-                              : RefreshIndicator(
-                                  color: purple,
-                                  onRefresh: _fetchJadwal,
-                                  child: ListView.builder(
-                                    physics:
-                                        const AlwaysScrollableScrollPhysics(),
-                                    padding: EdgeInsets.fromLTRB(
-                                      paddingHorizontal,
-                                      5,
-                                      paddingHorizontal,
-                                      20,
-                                    ),
-                                    itemCount: _jadwal.length,
-                                    itemBuilder: (context, index) {
-                                      return _kartuJadwal(
-                                        _jadwal[index],
-                                        lebarLayar,
-                                      );
-                                    },
-                                  ),
+                          : RefreshIndicator(
+                              color: purple,
+                              onRefresh: _fetchJadwal,
+                              child: ListView.builder(
+                                physics:
+                                    const AlwaysScrollableScrollPhysics(),
+                                padding: const EdgeInsets.fromLTRB(
+                                  16,
+                                  5,
+                                  16,
+                                  20,
                                 ),
-                ),
-              ],
-            );
-          },
+                                itemCount: daftarJadwal.length,
+                                itemBuilder: (context, index) {
+                                  return _kartuJadwal(
+                                    daftarJadwal[index],
+                                  );
+                                },
+                              ),
+                            ),
+            ),
+          ],
         ),
       ),
     );
