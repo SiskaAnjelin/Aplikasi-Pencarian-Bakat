@@ -1,8 +1,3 @@
-// ------------------------------------------------------------------
-// HALAMAN: RIWAYAT KEGIATAN (GURU JURI)
-// Menampilkan arsip seluruh riwayat kegiatan pengujian, kurasi,
-// dan audisi bakat yang telah maupun sedang berlangsung.
-// ------------------------------------------------------------------
 
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -15,8 +10,8 @@ class RiwayatKegiatanPage extends StatefulWidget {
       _RiwayatKegiatanPageState();
 }
 
-class _RiwayatKegiatanPageState extends State<RiwayatKegiatanPage> {
-  // Palet warna antarmuka
+class _RiwayatKegiatanPageState
+    extends State<RiwayatKegiatanPage> {
   static const Color purple = Color(0xFF6C5CFF);
   static const Color darkPurple = Color(0xFF202044);
   static const Color lightPurple = Color(0xFFEDEBFF);
@@ -35,9 +30,10 @@ class _RiwayatKegiatanPageState extends State<RiwayatKegiatanPage> {
     loadRiwayat();
   }
 
-  // ------------------------------------------------------------------
-  // 1. QUERY SUPABASE: Ambil jadwal kegiatan + join nama siswa & bakat
-  // ------------------------------------------------------------------
+  // ==========================================
+  // AMBIL RIWAYAT KEGIATAN GURU
+  // ==========================================
+
   Future<void> loadRiwayat() async {
     if (!mounted) return;
 
@@ -47,22 +43,50 @@ class _RiwayatKegiatanPageState extends State<RiwayatKegiatanPage> {
     });
 
     try {
-      // 1. Ambil jadwal kegiatan dari yang paling baru
+      // 1. Periksa akun yang sedang login
+      final user = supabase.auth.currentUser;
+
+      if (user == null) {
+        throw Exception(
+          'Sesi login tidak ditemukan. Silakan login kembali.',
+        );
+      }
+
+      // 2. Cari data guru berdasarkan user_id
+      final guruResponse = await supabase
+          .from('guru')
+          .select('id_guru, nama_guru')
+          .eq('user_id', user.id)
+          .maybeSingle();
+
+      if (guruResponse == null) {
+        throw Exception(
+          'Data guru tidak ditemukan. Pastikan akun sudah terhubung dengan tabel guru.',
+        );
+      }
+
+      final idGuru = guruResponse['id_guru'].toString();
+
+      debugPrint('========== RIWAYAT GURU ==========');
+      debugPrint('User ID: ${user.id}');
+      debugPrint('ID Guru: $idGuru');
+      debugPrint('Nama Guru: ${guruResponse['nama_guru']}');
+
+      // 3. Ambil jadwal khusus guru yang sedang login
       final response = await supabase
           .from('jadwal_kegiatan')
           .select(
             'id_jadwal, nama_kegiatan, tanggal, waktu, tempat, '
             'status, deskripsi_kegiatan, id_guru, id_bakat, id_siswa',
           )
+          .eq('id_guru', idGuru)
           .order('tanggal', ascending: false);
 
       final data = List<Map<String, dynamic>>.from(response);
 
-      debugPrint('========== RIWAYAT KEGIATAN ==========');
-      debugPrint('Jumlah jadwal: ${data.length}');
-      debugPrint('Data jadwal: $data');
+      debugPrint('Jumlah jadwal guru: ${data.length}');
 
-      // 2. Kumpulkan id siswa dan id bakat yang ada pada jadwal
+      // 4. Kumpulkan ID siswa dan bakat
       final siswaIds = data
           .map((item) => item['id_siswa'])
           .where((id) => id != null)
@@ -80,7 +104,7 @@ class _RiwayatKegiatanPageState extends State<RiwayatKegiatanPage> {
       final Map<String, String> siswaMap = {};
       final Map<String, String> bakatMap = {};
 
-      // 3. Lookup nama siswa dari tabel siswa
+      // 5. Ambil nama siswa
       if (siswaIds.isNotEmpty) {
         final siswaResponse = await supabase
             .from('siswa')
@@ -93,7 +117,7 @@ class _RiwayatKegiatanPageState extends State<RiwayatKegiatanPage> {
         }
       }
 
-      // 4. Lookup nama bakat dari tabel bakat
+      // 6. Ambil nama bakat
       if (bakatIds.isNotEmpty) {
         final bakatResponse = await supabase
             .from('bakat')
@@ -106,7 +130,7 @@ class _RiwayatKegiatanPageState extends State<RiwayatKegiatanPage> {
         }
       }
 
-      // 5. Gabungkan nama siswa dan nama bakat ke dalam list kegiatan
+      // 7. Gabungkan data jadwal, siswa, dan bakat
       final hasil = data.map((item) {
         final idSiswa = item['id_siswa']?.toString();
         final idBakat = item['id_bakat']?.toString();
@@ -129,7 +153,7 @@ class _RiwayatKegiatanPageState extends State<RiwayatKegiatanPage> {
         isLoading = false;
       });
 
-      debugPrint('Jumlah riwayat berhasil ditampilkan: ${hasil.length}');
+      debugPrint('Riwayat berhasil dimuat: ${hasil.length}');
     } catch (e, stackTrace) {
       debugPrint('ERROR RIWAYAT KEGIATAN: $e');
       debugPrint('$stackTrace');
@@ -171,23 +195,11 @@ class _RiwayatKegiatanPageState extends State<RiwayatKegiatanPage> {
 
     final date = DateTime.tryParse(tanggal.toString());
 
-    if (date == null) {
-      return tanggal.toString();
-    }
+    if (date == null) return tanggal.toString();
 
     const bulan = [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'Mei',
-      'Jun',
-      'Jul',
-      'Agu',
-      'Sep',
-      'Okt',
-      'Nov',
-      'Des',
+      'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
+      'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des',
     ];
 
     return '${date.day} ${bulan[date.month - 1]} ${date.year}';
@@ -279,11 +291,8 @@ class _RiwayatKegiatanPageState extends State<RiwayatKegiatanPage> {
         item['nama_bakat']?.toString() ?? '-';
 
     final tanggal = formatTanggal(item['tanggal']);
-
     final waktu = item['waktu']?.toString() ?? '-';
-
     final tempat = item['tempat']?.toString() ?? '-';
-
     final status = item['status']?.toString() ?? '-';
 
     final deskripsi =
@@ -375,14 +384,11 @@ class _RiwayatKegiatanPageState extends State<RiwayatKegiatanPage> {
               ),
             ],
           ),
-
           const SizedBox(height: 12),
-
           const Divider(
             height: 1,
             color: Color(0xFFECEAF5),
           ),
-
           const SizedBox(height: 10),
 
           buildInfo(
@@ -390,19 +396,16 @@ class _RiwayatKegiatanPageState extends State<RiwayatKegiatanPage> {
             'Bakat',
             namaBakat,
           ),
-
           buildInfo(
             Icons.calendar_today_outlined,
             'Tanggal',
             tanggal,
           ),
-
           buildInfo(
             Icons.access_time_rounded,
             'Waktu',
             waktu,
           ),
-
           buildInfo(
             Icons.location_on_outlined,
             'Tempat',
@@ -563,20 +566,18 @@ class _RiwayatKegiatanPageState extends State<RiwayatKegiatanPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      // Latar halaman langsung mengikuti ukuran layar perangkat.
       backgroundColor: Colors.white,
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
-            // Padding menyesuaikan lebar layar, tanpa menentukan ukuran HP.
             final horizontalPadding =
                 constraints.maxWidth >= 600 ? 24.0 : 16.0;
 
             return Center(
-              // Pada layar lebar, konten tetap nyaman dibaca dan tidak melebar
-              // tanpa batas. Pada HP, konten menggunakan seluruh lebar tersedia.
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 900),
+                constraints: const BoxConstraints(
+                  maxWidth: 900,
+                ),
                 child: Column(
                   children: [
                     // HEADER
@@ -631,7 +632,8 @@ class _RiwayatKegiatanPageState extends State<RiwayatKegiatanPage> {
                         horizontal: horizontalPadding,
                       ),
                       child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                        crossAxisAlignment:
+                            CrossAxisAlignment.start,
                         children: [
                           const Text(
                             'Daftar Riwayat Pengujian',
@@ -688,11 +690,14 @@ class _RiwayatKegiatanPageState extends State<RiwayatKegiatanPage> {
                                         physics:
                                             const AlwaysScrollableScrollPhysics(),
                                         padding: EdgeInsets.symmetric(
-                                          horizontal: horizontalPadding,
+                                          horizontal:
+                                              horizontalPadding,
                                           vertical: 8,
                                         ),
-                                        itemCount: filteredList.length,
-                                        itemBuilder: (context, index) {
+                                        itemCount:
+                                            filteredList.length,
+                                        itemBuilder:
+                                            (context, index) {
                                           return buildKegiatanCard(
                                             filteredList[index],
                                           );
