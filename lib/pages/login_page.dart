@@ -1,7 +1,7 @@
+
 // ------------------------------------------------------------------
 // HALAMAN: LOGIN MULTI-ROLE (SISWA, GURU, ADMIN)
-// Autentikasi email & password menggunakan Supabase Auth,
-// kemudian mengecek role akun di database untuk navigasi ke dashboard tujuan.
+// Autentikasi menggunakan Supabase Auth dan pengecekan role.
 // ------------------------------------------------------------------
 
 import 'package:flutter/material.dart';
@@ -16,17 +16,14 @@ class LoginPage extends StatefulWidget {
 }
 
 class _LoginPageState extends State<LoginPage> {
-  // Controller untuk input email dan password
   final _usernameController = TextEditingController();
   final _passwordController = TextEditingController();
 
   final supabase = Supabase.instance.client;
 
-  // State untuk toggle visibilitas password dan indikator loading
   bool _obscurePassword = true;
   bool _isLoading = false;
 
-  // Warna tema halaman login
   final Color purple = const Color(0xFF6C5CFF);
   final Color yellow = const Color(0xFFFFC857);
   final Color darkPurple = const Color(0xFF29264F);
@@ -39,13 +36,13 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   // ------------------------------------------------------------------
-  // 1. PROSES AUTENTIKASI DAN PENGECEKAN ROLE
+  // PROSES LOGIN DAN PENGECEKAN ROLE
   // ------------------------------------------------------------------
+
   Future<void> _handleLogin() async {
     final email = _usernameController.text.trim();
     final password = _passwordController.text;
 
-    // Validasi input tidak boleh kosong
     if (email.isEmpty || password.isEmpty) {
       _showMessage(
         'Email dan password tidak boleh kosong!',
@@ -59,9 +56,7 @@ class _LoginPageState extends State<LoginPage> {
     });
 
     try {
-      // 1. Autentikasi akun ke Supabase Auth
-      final authResponse =
-          await supabase.auth.signInWithPassword(
+      final authResponse = await supabase.auth.signInWithPassword(
         email: email,
         password: password,
       );
@@ -79,7 +74,7 @@ class _LoginPageState extends State<LoginPage> {
 
       String? dashboard;
 
-      // 2. Cek apakah akun terdaftar di tabel Siswa
+      // Cek akun siswa
       final siswa = await supabase
           .from('siswa')
           .select()
@@ -91,7 +86,7 @@ class _LoginPageState extends State<LoginPage> {
       if (siswa != null) {
         dashboard = '/dashboard_siswa';
       } else {
-        // 3. Jika bukan siswa, cek di tabel Guru
+        // Cek akun guru
         final guru = await supabase
             .from('guru')
             .select()
@@ -103,7 +98,7 @@ class _LoginPageState extends State<LoginPage> {
         if (guru != null) {
           dashboard = '/dashboard_guru';
         } else {
-          // 4. Jika bukan guru, cek di tabel Admin
+          // Cek akun admin
           final admin = await supabase
               .from('admin')
               .select()
@@ -118,20 +113,17 @@ class _LoginPageState extends State<LoginPage> {
         }
       }
 
-      // 5. Arahkan user ke dashboard sesuai role yang ditemukan
       if (!mounted) return;
 
       if (dashboard != null) {
         debugPrint('DASHBOARD: $dashboard');
 
-        // Pindah ke dashboard dan hapus halaman login dari riwayat navigasi
         Navigator.pushNamedAndRemoveUntil(
           context,
           dashboard,
           (route) => false,
         );
       } else {
-        // Logout jika akun ada di Supabase Auth tapi belum punya role di database
         await supabase.auth.signOut();
 
         if (!mounted) return;
@@ -168,8 +160,9 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   // ------------------------------------------------------------------
-  // 2. BANTUAN KONTAK ADMIN VIA WHATSAPP
+  // HUBUNGI ADMIN VIA WHATSAPP
   // ------------------------------------------------------------------
+
   Future<void> _hubungiAdmin() async {
     const nomorAdmin = '6282229968764';
 
@@ -177,7 +170,6 @@ class _LoginPageState extends State<LoginPage> {
         'Halo Admin Niskala, saya ingin meminta bantuan '
         'terkait akun aplikasi Niskala.';
 
-    // Buka aplikasi WhatsApp dengan pesan default
     final url = Uri.parse(
       'https://wa.me/$nomorAdmin?text=${Uri.encodeComponent(pesan)}',
     );
@@ -206,7 +198,10 @@ class _LoginPageState extends State<LoginPage> {
     }
   }
 
-  // Menampilkan notifikasi SnackBar
+  // ------------------------------------------------------------------
+  // SNACKBAR
+  // ------------------------------------------------------------------
+
   void _showMessage(String message, Color color) {
     if (!mounted) return;
 
@@ -220,8 +215,9 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   // ------------------------------------------------------------------
-  // 3. TAMPILAN ANTARMUKA (FORM LOGIN)
+  // TAMPILAN LOGIN
   // ------------------------------------------------------------------
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -239,257 +235,251 @@ class _LoginPageState extends State<LoginPage> {
                     ),
                     child: LayoutBuilder(
                       builder: (context, innerConstraints) {
-                            return SingleChildScrollView(
-                              child: ConstrainedBox(
-                                constraints: BoxConstraints(
-                                  minHeight: innerConstraints.maxHeight,
-                                ),
-                                child: IntrinsicHeight(
-                                  child: Column(
-                                    mainAxisAlignment:
-                                        MainAxisAlignment.center,
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      // JUDUL
-                                      Text(
-                                        'Selamat Datang!',
-                                        style: TextStyle(
-                                          fontSize: 20,
-                                          fontWeight: FontWeight.w900,
-                                          color: darkPurple,
-                                        ),
-                                      ),
-
-                                      const SizedBox(height: 12),
-
-                                      Text(
-                                        'Silakan masuk dengan akun\n'
-                                        'yang telah terdaftar!',
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          height: 1.5,
-                                          color: darkPurple,
-                                        ),
-                                      ),
-
-                                      const SizedBox(height: 22),
-
-                                      // EMAIL
-                                      TextField(
-                                        controller: _usernameController,
-                                        keyboardType:
-                                            TextInputType.emailAddress,
-                                        textInputAction:
-                                            TextInputAction.next,
-                                        autofillHints: const [
-                                          AutofillHints.email,
-                                        ],
-                                        decoration: InputDecoration(
-                                          hintText: 'Email',
-                                          hintStyle: const TextStyle(
-                                            fontSize: 14,
-                                          ),
-                                          prefixIcon: const Icon(
-                                            Icons.email_outlined,
-                                            size: 16,
-                                          ),
-                                          contentPadding:
-                                              const EdgeInsets.symmetric(
-                                            vertical: 10,
-                                          ),
-                                          border: OutlineInputBorder(
-                                            borderRadius:
-                                                BorderRadius.circular(30),
-                                          ),
-                                          enabledBorder:
-                                              OutlineInputBorder(
-                                            borderRadius:
-                                                BorderRadius.circular(30),
-                                            borderSide: BorderSide(
-                                              color: darkPurple,
-                                              width: 0.6,
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-
-                                      const SizedBox(height: 20),
-
-                                      // PASSWORD
-                                      TextField(
-                                        controller: _passwordController,
-                                        obscureText: _obscurePassword,
-                                        textInputAction:
-                                            TextInputAction.done,
-                                        autofillHints: const [
-                                          AutofillHints.password,
-                                        ],
-                                        onSubmitted: (_) {
-                                          if (!_isLoading) {
-                                            _handleLogin();
-                                          }
-                                        },
-                                        decoration: InputDecoration(
-                                          hintText: 'Password',
-                                          hintStyle: const TextStyle(
-                                            fontSize: 14,
-                                          ),
-                                          prefixIcon: const Icon(
-                                            Icons.lock,
-                                            size: 16,
-                                          ),
-                                          suffixIcon: IconButton(
-                                            icon: Icon(
-                                              _obscurePassword
-                                                  ? Icons.visibility_off
-                                                  : Icons.visibility,
-                                              size: 16,
-                                            ),
-                                            onPressed: () {
-                                              setState(() {
-                                                _obscurePassword =
-                                                    !_obscurePassword;
-                                              });
-                                            },
-                                          ),
-                                          contentPadding:
-                                              const EdgeInsets.symmetric(
-                                            vertical: 10,
-                                          ),
-                                          border: OutlineInputBorder(
-                                            borderRadius:
-                                                BorderRadius.circular(30),
-                                          ),
-                                          enabledBorder:
-                                              OutlineInputBorder(
-                                            borderRadius:
-                                                BorderRadius.circular(30),
-                                            borderSide: BorderSide(
-                                              color: darkPurple,
-                                              width: 0.6,
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-
-                                      const SizedBox(height: 32),
-
-                                      // TOMBOL LOGIN
-                                      SizedBox(
-                                        width: double.infinity,
-                                        height: 38,
-                                        child: ElevatedButton(
-                                          onPressed: _isLoading
-                                              ? null
-                                              : _handleLogin,
-                                          style:
-                                              ElevatedButton.styleFrom(
-                                            backgroundColor: purple,
-                                            foregroundColor: Colors.white,
-                                            disabledBackgroundColor:
-                                                purple.withOpacity(0.6),
-                                            elevation: 0,
-                                            shape: RoundedRectangleBorder(
-                                              borderRadius:
-                                                  BorderRadius.circular(10),
-                                            ),
-                                          ),
-                                          child: _isLoading
-                                              ? const SizedBox(
-                                                  width: 20,
-                                                  height: 20,
-                                                  child:
-                                                      CircularProgressIndicator(
-                                                    color: Colors.white,
-                                                    strokeWidth: 2,
-                                                  ),
-                                                )
-                                              : const Text(
-                                                  'Login',
-                                                  style: TextStyle(
-                                                    fontSize: 14,
-                                                    fontWeight:
-                                                        FontWeight.bold,
-                                                  ),
-                                                ),
-                                        ),
-                                      ),
-
-                                      const SizedBox(height: 18),
-
-                                      // HUBUNGI ADMIN
-                                      Center(
-                                        child: Wrap(
-                                          alignment:
-                                              WrapAlignment.center,
-                                          spacing: 4,
-                                          runSpacing: 4,
-                                          children: [
-                                            Text(
-                                              'Belum punya akun atau lupa password?',
-                                              style: TextStyle(
-                                                color: darkPurple,
-                                                fontSize: 11,
-                                              ),
-                                            ),
-
-                                            GestureDetector(
-                                              onTap: _hubungiAdmin,
-                                              child: const Text(
-                                                'Hubungi Admin',
-                                                style: TextStyle(
-                                                  color: Colors.black,
-                                                  fontSize: 11,
-                                                  fontWeight:
-                                                      FontWeight.bold,
-                                                  decoration:
-                                                      TextDecoration
-                                                          .underline,
-                                                ),
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-
-                                      const SizedBox(height: 24),
-                                    ],
+                        return SingleChildScrollView(
+                          child: ConstrainedBox(
+                            constraints: BoxConstraints(
+                              minHeight: innerConstraints.maxHeight,
+                            ),
+                            child: IntrinsicHeight(
+                              child: Column(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.center,
+                                crossAxisAlignment:
+                                    CrossAxisAlignment.start,
+                                children: [
+                                  // JUDUL
+                                  Text(
+                                    'Selamat Datang!',
+                                    style: TextStyle(
+                                      fontSize: 20,
+                                      fontWeight: FontWeight.w900,
+                                      color: darkPurple,
+                                    ),
                                   ),
-                                ),
+
+                                  const SizedBox(height: 12),
+
+                                  Text(
+                                    'Silakan masuk dengan akun\n'
+                                    'yang telah terdaftar!',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      height: 1.5,
+                                      color: darkPurple,
+                                    ),
+                                  ),
+
+                                  const SizedBox(height: 22),
+
+                                  // EMAIL
+                                  TextField(
+                                    controller: _usernameController,
+                                    keyboardType:
+                                        TextInputType.emailAddress,
+                                    textInputAction:
+                                        TextInputAction.next,
+                                    autofillHints: const [
+                                      AutofillHints.email,
+                                    ],
+                                    decoration: InputDecoration(
+                                      hintText: 'Email',
+                                      hintStyle: const TextStyle(
+                                        fontSize: 14,
+                                      ),
+                                      prefixIcon: const Icon(
+                                        Icons.email_outlined,
+                                        size: 16,
+                                      ),
+                                      contentPadding:
+                                          const EdgeInsets.symmetric(
+                                        vertical: 10,
+                                      ),
+                                      border: OutlineInputBorder(
+                                        borderRadius:
+                                            BorderRadius.circular(30),
+                                      ),
+                                      enabledBorder: OutlineInputBorder(
+                                        borderRadius:
+                                            BorderRadius.circular(30),
+                                        borderSide: BorderSide(
+                                          color: darkPurple,
+                                          width: 0.6,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+
+                                  const SizedBox(height: 20),
+
+                                  // PASSWORD
+                                  TextField(
+                                    controller: _passwordController,
+                                    obscureText: _obscurePassword,
+                                    textInputAction:
+                                        TextInputAction.done,
+                                    autofillHints: const [
+                                      AutofillHints.password,
+                                    ],
+                                    onSubmitted: (_) {
+                                      if (!_isLoading) {
+                                        _handleLogin();
+                                      }
+                                    },
+                                    decoration: InputDecoration(
+                                      hintText: 'Password',
+                                      hintStyle: const TextStyle(
+                                        fontSize: 14,
+                                      ),
+                                      prefixIcon: const Icon(
+                                        Icons.lock,
+                                        size: 16,
+                                      ),
+                                      suffixIcon: IconButton(
+                                        icon: Icon(
+                                          _obscurePassword
+                                              ? Icons.visibility_off
+                                              : Icons.visibility,
+                                          size: 16,
+                                        ),
+                                        onPressed: () {
+                                          setState(() {
+                                            _obscurePassword =
+                                                !_obscurePassword;
+                                          });
+                                        },
+                                      ),
+                                      contentPadding:
+                                          const EdgeInsets.symmetric(
+                                        vertical: 10,
+                                      ),
+                                      border: OutlineInputBorder(
+                                        borderRadius:
+                                            BorderRadius.circular(30),
+                                      ),
+                                      enabledBorder: OutlineInputBorder(
+                                        borderRadius:
+                                            BorderRadius.circular(30),
+                                        borderSide: BorderSide(
+                                          color: darkPurple,
+                                          width: 0.6,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+
+                                  const SizedBox(height: 32),
+
+                                  // TOMBOL LOGIN
+                                  SizedBox(
+                                    width: double.infinity,
+                                    height: 38,
+                                    child: ElevatedButton(
+                                      onPressed: _isLoading
+                                          ? null
+                                          : _handleLogin,
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: purple,
+                                        foregroundColor: Colors.white,
+                                        disabledBackgroundColor:
+                                            purple.withOpacity(0.6),
+                                        elevation: 0,
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius:
+                                              BorderRadius.circular(10),
+                                        ),
+                                      ),
+                                      child: _isLoading
+                                          ? const SizedBox(
+                                              width: 20,
+                                              height: 20,
+                                              child:
+                                                  CircularProgressIndicator(
+                                                color: Colors.white,
+                                                strokeWidth: 2,
+                                              ),
+                                            )
+                                          : const Text(
+                                              'Login',
+                                              style: TextStyle(
+                                                fontSize: 14,
+                                                fontWeight:
+                                                    FontWeight.bold,
+                                              ),
+                                            ),
+                                    ),
+                                  ),
+
+                                  const SizedBox(height: 18),
+
+                                  // HUBUNGI ADMIN
+                                  Center(
+                                    child: Wrap(
+                                      alignment: WrapAlignment.center,
+                                      spacing: 4,
+                                      runSpacing: 4,
+                                      children: [
+                                        Text(
+                                          'Belum punya akun atau lupa password?',
+                                          style: TextStyle(
+                                            color: darkPurple,
+                                            fontSize: 11,
+                                          ),
+                                        ),
+                                        GestureDetector(
+                                          onTap: _hubungiAdmin,
+                                          child: const Text(
+                                            'Hubungi Admin',
+                                            style: TextStyle(
+                                              color: Colors.black,
+                                              fontSize: 11,
+                                              fontWeight:
+                                                  FontWeight.bold,
+                                              decoration:
+                                                  TextDecoration.underline,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+
+                                  const SizedBox(height: 24),
+                                ],
                               ),
-                            );
-                          },
-                        ),
-                      ),
+                            ),
+                          ),
+                        );
+                      },
                     ),
+                  ),
+                ),
 
-                    // LINGKARAN UNGU
-                    Positioned(
-                      top: 15,
-                      right: -35,
-                      child: Container(
-                        width: 85,
-                        height: 85,
-                        decoration: BoxDecoration(
-                          color: purple,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
+                // LINGKARAN UNGU - STATIS
+                Positioned(
+                  top: 15,
+                  right: -35,
+                  child: Container(
+                    width: 85,
+                    height: 85,
+                    decoration: BoxDecoration(
+                      color: purple,
+                      shape: BoxShape.circle,
                     ),
+                  ),
+                ),
 
-                    // BINTANG KUNING
-                    Positioned(
-                      bottom: 115,
-                      left: 25,
-                      child: Icon(
-                        Icons.star_rounded,
-                        size: 35,
-                        color: yellow,
-                      ),
-                    ),
-                  ],
-                );
+                // BINTANG KUNING - STATIS / TIDAK BERGERAK
+                Positioned(
+                  bottom: 115,
+                  left: 25,
+                  child: Icon(
+                    Icons.star_rounded,
+                    size: 35,
+                    color: yellow,
+                  ),
+                ),
+              ],
+            );
           },
         ),
       ),
