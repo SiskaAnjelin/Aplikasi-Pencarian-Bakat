@@ -324,65 +324,6 @@ class _TambahSiswaPageState extends State<TambahSiswaPage> {
     );
   }
 
-  // Field jenis kelamin dengan ikon dekoratif di kiri
-  Widget _jenisKelaminField() {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: Colors.grey.shade200,
-        ),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 38,
-            height: 38,
-            decoration: BoxDecoration(
-              color: const Color(0xFFEDE9FF),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: const Icon(
-              Icons.person_outline_rounded,
-              color: purple,
-              size: 22,
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Jenis Kelamin',
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 12,
-                    color: darkPurple,
-                  ),
-                ),
-                const SizedBox(height: 7),
-                _dropdown(
-                  _jenisKelamin,
-                  _selectedJenisKelamin,
-                  (value) {
-                    if (value != null) {
-                      setState(() {
-                        _selectedJenisKelamin = value;
-                      });
-                    }
-                  },
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   @override
   void dispose() {
     _namaController.dispose();
