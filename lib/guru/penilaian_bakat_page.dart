@@ -1,14 +1,12 @@
-// ------------------------------------------------------------------
-// HALAMAN: PENILAIAN BAKAT SISWA (GURU JURI)
-// Menampilkan pengajuan bakat berdasarkan siswa yang dipilih.
-// Dilengkapi filter status, foto profil, dan refresh data.
-// ------------------------------------------------------------------
 
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+// ======================================================
+// HALAMAN PENILAIAN BAKAT
+// ======================================================
+
 class PenilaianBakatPage extends StatefulWidget {
-  // ID siswa yang dipilih dari halaman Data Siswa.
   final String? idSiswa;
 
   const PenilaianBakatPage({
@@ -22,7 +20,6 @@ class PenilaianBakatPage extends StatefulWidget {
 }
 
 class _PenilaianBakatPageState extends State<PenilaianBakatPage> {
-  // WARNA
   static const Color purple = Color(0xFF6C5CFF);
   static const Color darkPurple = Color(0xFF29264F);
   static const Color lightPurple = Color(0xFFEDEBFF);
@@ -30,11 +27,11 @@ class _PenilaianBakatPageState extends State<PenilaianBakatPage> {
 
   final supabase = Supabase.instance.client;
 
-  int _selectedTab = 0;
+  int selectedTab = 0;
 
-  late Future<List<Map<String, dynamic>>> _dataFuture;
+  late Future<List<Map<String, dynamic>>> dataFuture;
 
-  final List<String> _tabs = [
+  final List<String> tabs = [
     'Semua',
     'Menunggu',
     'Dalam Proses',
@@ -45,261 +42,178 @@ class _PenilaianBakatPageState extends State<PenilaianBakatPage> {
   @override
   void initState() {
     super.initState();
-    _dataFuture = _ambilDataPenilaian();
+    dataFuture = ambilData();
   }
 
-  // ==========================================
-  // AMBIL DATA PENILAIAN DARI SUPABASE
-  // ==========================================
+  // ======================================================
+  // AMBIL DATA SUPABASE
+  // ======================================================
 
-  Future<List<Map<String, dynamic>>> _ambilDataPenilaian() async {
-    try {
-      // 1. Ambil pengajuan sesuai siswa yang dipilih.
-      final pengajuan = widget.idSiswa != null
-          ? await supabase
-              .from('pengajuan_bakat')
-              .select()
-              .eq('id_siswa', widget.idSiswa!)
-              .order('tanggal_pengajuan', ascending: false)
-          : await supabase
-              .from('pengajuan_bakat')
-              .select()
-              .order('tanggal_pengajuan', ascending: false);
+  Future<List<Map<String, dynamic>>> ambilData() async {
+    final pengajuan = widget.idSiswa != null
+        ? await supabase
+            .from('pengajuan_bakat')
+            .select()
+            .eq('id_siswa', widget.idSiswa!)
+            .order('tanggal_pengajuan', ascending: false)
+        : await supabase
+            .from('pengajuan_bakat')
+            .select()
+            .order('tanggal_pengajuan', ascending: false);
 
-      if (pengajuan.isEmpty) {
-        return [];
-      }
+    if (pengajuan.isEmpty) return [];
 
-      // 2. Ambil data siswa.
-      final siswa = await supabase
-          .from('siswa')
-          .select('id_siswa, nama_siswa, kelas, foto_profil');
+    final siswa = await supabase
+        .from('siswa')
+        .select('id_siswa, nama_siswa, kelas, foto_profil');
 
-      // 3. Ambil data master bakat.
-      final bakat = await supabase
-          .from('bakat')
-          .select('id_bakat, nama_bakat, kategori');
+    final bakat = await supabase
+        .from('bakat')
+        .select('id_bakat, nama_bakat, kategori');
 
-      // 4. Buat pencarian berdasarkan ID.
-      final siswaById = {
-        for (final item in siswa)
-          item['id_siswa'].toString(): item,
+    final siswaMap = {
+      for (final item in siswa)
+        item['id_siswa'].toString(): item,
+    };
+
+    final bakatMap = {
+      for (final item in bakat)
+        item['id_bakat'].toString(): item,
+    };
+
+    return pengajuan.map<Map<String, dynamic>>((item) {
+      final dataSiswa =
+          siswaMap[item['id_siswa'].toString()];
+
+      final dataBakat =
+          bakatMap[item['id_bakat'].toString()];
+
+      return {
+        ...item,
+        'nama_siswa':
+            dataSiswa?['nama_siswa'] ?? 'Siswa tidak ditemukan',
+        'kelas': dataSiswa?['kelas'] ?? '-',
+        'foto_profil': dataSiswa?['foto_profil'],
+        'nama_bakat': dataBakat?['nama_bakat'] ?? '-',
+        'kategori': dataBakat?['kategori'] ?? '-',
       };
-
-      final bakatById = {
-        for (final item in bakat)
-          item['id_bakat'].toString(): item,
-      };
-
-      // 5. Gabungkan seluruh data.
-      final hasil = <Map<String, dynamic>>[];
-
-      for (final item in pengajuan) {
-        final dataSiswa =
-            siswaById[item['id_siswa'].toString()];
-
-        final dataBakat =
-            bakatById[item['id_bakat'].toString()];
-
-        hasil.add({
-          ...item,
-
-          'nama_siswa':
-              dataSiswa?['nama_siswa'] ?? 'Siswa tidak ditemukan',
-
-          'kelas':
-              dataSiswa?['kelas'] ?? 'Kelas belum tersedia',
-
-          'foto_profil':
-              dataSiswa?['foto_profil'],
-
-          'nama_bakat':
-              dataBakat?['nama_bakat'] ?? 'Bakat tidak ditemukan',
-
-          'kategori':
-              dataBakat?['kategori'] ?? 'Kategori belum tersedia',
-        });
-      }
-
-      debugPrint('ID SISWA DIPILIH: ${widget.idSiswa}');
-      debugPrint('TOTAL PENGAJUAN: ${hasil.length}');
-
-      return hasil;
-    } catch (e) {
-      debugPrint('ERROR AMBIL DATA PENILAIAN: $e');
-      rethrow;
-    }
+    }).toList();
   }
 
-  // ==========================================
-  // REFRESH DATA
-  // ==========================================
-
-  Future<void> _refreshData() async {
-    final futureBaru = _ambilDataPenilaian();
+  Future<void> refreshData() async {
+    final futureBaru = ambilData();
 
     setState(() {
-      _dataFuture = futureBaru;
+      dataFuture = futureBaru;
     });
 
     await futureBaru;
   }
 
-  // ==========================================
+  // ======================================================
   // NORMALISASI STATUS
-  // ==========================================
+  // ======================================================
 
-  String _normalisasiStatus(dynamic value) {
+  String normalisasiStatus(dynamic value) {
     final status = value?.toString().toLowerCase().trim() ?? '';
 
     switch (status) {
       case 'pending':
       case 'menunggu':
         return 'menunggu';
-
-      case 'dalam proses':
       case 'diproses':
+      case 'dalam proses':
         return 'dalam proses';
-
-      case 'disetujui':
       case 'diterima':
+      case 'disetujui':
         return 'disetujui';
-
       case 'ditolak':
         return 'ditolak';
-
       default:
         return status;
     }
   }
 
-  // ==========================================
-  // FILTER DATA
-  // ==========================================
-
-  List<Map<String, dynamic>> _filterData(
-    List<Map<String, dynamic>> data,
-  ) {
-    if (_selectedTab == 0) {
-      return data;
+  String labelStatus(String status) {
+    switch (normalisasiStatus(status)) {
+      case 'menunggu':
+        return 'Menunggu';
+      case 'dalam proses':
+        return 'Dalam Proses';
+      case 'disetujui':
+        return 'Disetujui';
+      case 'ditolak':
+        return 'Ditolak';
+      default:
+        return status.isEmpty ? 'Belum ada status' : status;
     }
-
-    final statusDipilih = [
-      '',
-      'menunggu',
-      'dalam proses',
-      'disetujui',
-      'ditolak',
-    ][_selectedTab];
-
-    return data.where((item) {
-      return _normalisasiStatus(item['status']) ==
-          statusDipilih;
-    }).toList();
   }
 
-  // ==========================================
-  // WARNA STATUS
-  // ==========================================
-
-  Color _warnaStatus(String status) {
-    switch (_normalisasiStatus(status)) {
+  Color warnaStatus(String status) {
+    switch (normalisasiStatus(status)) {
       case 'menunggu':
         return Colors.orange;
-
       case 'dalam proses':
         return Colors.blue;
-
       case 'disetujui':
         return Colors.green;
-
       case 'ditolak':
         return Colors.red;
-
       default:
         return Colors.grey;
     }
   }
 
-  // ==========================================
-  // LABEL STATUS
-  // ==========================================
+  // ======================================================
+  // FILTER DATA
+  // ======================================================
 
-  String _labelStatus(String status) {
-    switch (_normalisasiStatus(status)) {
-      case 'menunggu':
-        return 'Menunggu';
+  List<Map<String, dynamic>> filterData(
+    List<Map<String, dynamic>> data,
+  ) {
+    if (selectedTab == 0) return data;
 
-      case 'dalam proses':
-        return 'Dalam Proses';
+    final status = [
+      '',
+      'menunggu',
+      'dalam proses',
+      'disetujui',
+      'ditolak',
+    ][selectedTab];
 
-      case 'disetujui':
-        return 'Disetujui';
-
-      case 'ditolak':
-        return 'Ditolak';
-
-      default:
-        return status.isEmpty
-            ? 'Belum ada status'
-            : status;
-    }
+    return data.where((item) {
+      return normalisasiStatus(item['status']) == status;
+    }).toList();
   }
 
-  // ==========================================
-  // FOTO PROFIL SISWA
-  // ==========================================
+  // ======================================================
+  // FOTO SISWA
+  // ======================================================
 
-  Widget _buildFoto(String? foto, String nama) {
+  Widget fotoSiswa(String? foto, String nama) {
     final url = foto?.trim() ?? '';
 
     return Container(
-      width: 58,
-      height: 58,
-      decoration: BoxDecoration(
+      width: 56,
+      height: 56,
+      decoration: const BoxDecoration(
         shape: BoxShape.circle,
         color: lightPurple,
-        border: Border.all(
-          color: lightPurple,
-          width: 2,
-        ),
       ),
       child: ClipOval(
         child: url.isNotEmpty
             ? Image.network(
                 url,
-                width: 58,
-                height: 58,
                 fit: BoxFit.cover,
                 alignment: Alignment.topCenter,
-                errorBuilder: (context, error, stackTrace) {
-                  return _buildAvatar(nama);
-                },
-                loadingBuilder: (context, child, progress) {
-                  if (progress == null) return child;
-
-                  return const Center(
-                    child: SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: purple,
-                      ),
-                    ),
-                  );
-                },
+                errorBuilder: (_, __, ___) => avatar(nama),
               )
-            : _buildAvatar(nama),
+            : avatar(nama),
       ),
     );
   }
 
-  // ==========================================
-  // AVATAR DEFAULT
-  // ==========================================
-
-  Widget _buildAvatar(String nama) {
+  Widget avatar(String nama) {
     return Container(
       color: lightPurple,
       alignment: Alignment.center,
@@ -307,24 +221,24 @@ class _PenilaianBakatPageState extends State<PenilaianBakatPage> {
         nama.isNotEmpty ? nama[0].toUpperCase() : '?',
         style: const TextStyle(
           color: purple,
-          fontSize: 21,
+          fontSize: 22,
           fontWeight: FontWeight.bold,
         ),
       ),
     );
   }
 
-  // ==========================================
-  // TAB FILTER
-  // ==========================================
+  // ======================================================
+  // TAB STATUS
+  // ======================================================
 
-  Widget _buildTab(String label, int index) {
-    final selected = _selectedTab == index;
+  Widget buildTab(String label, int index) {
+    final aktif = selectedTab == index;
 
     return GestureDetector(
       onTap: () {
         setState(() {
-          _selectedTab = index;
+          selectedTab = index;
         });
       },
       child: Container(
@@ -333,202 +247,129 @@ class _PenilaianBakatPageState extends State<PenilaianBakatPage> {
           vertical: 10,
         ),
         decoration: BoxDecoration(
-          color: selected ? purple : Colors.white,
+          color: aktif ? purple : Colors.white,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: selected ? purple : Colors.grey.shade300,
+            color: aktif ? purple : Colors.grey.shade300,
           ),
         ),
         child: Text(
           label,
           style: TextStyle(
+            color: aktif ? Colors.white : Colors.grey[700],
             fontSize: 11,
             fontWeight: FontWeight.w600,
-            color: selected ? Colors.white : Colors.grey[700],
           ),
         ),
       ),
     );
   }
 
-  // ==========================================
-  // CARD PENGAJUAN
-  // ==========================================
+  // ======================================================
+  // BUKA HALAMAN FORM PENILAIAN
+  // ======================================================
 
-  Widget _buildPengajuanCard(Map<String, dynamic> item) {
+  void bukaFormPenilaian(Map<String, dynamic> item) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => FormPenilaianPage(
+          dataPengajuan: item,
+        ),
+      ),
+    );
+  }
+
+  // ======================================================
+  // CARD PENGAJUAN
+  // ======================================================
+
+  Widget buildCard(Map<String, dynamic> item) {
     final nama = item['nama_siswa']?.toString() ?? '-';
     final bakat = item['nama_bakat']?.toString() ?? '-';
     final kelas = item['kelas']?.toString() ?? '-';
-
-    final statusAsli = item['status']?.toString() ?? '';
-    final status = _labelStatus(statusAsli);
-    final statusColor = _warnaStatus(statusAsli);
-
     final foto = item['foto_profil']?.toString();
+    final status = item['status']?.toString() ?? '';
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.04),
-            blurRadius: 8,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          // Foto siswa.
-          _buildFoto(foto, nama),
+    final warna = warnaStatus(status);
 
-          const SizedBox(width: 13),
-
-          // Informasi siswa dan pengajuan.
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  nama,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.bold,
-                    color: darkPurple,
-                  ),
-                ),
-
-                const SizedBox(height: 5),
-
-                Text(
-                  bakat,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: Colors.grey[700],
-                  ),
-                ),
-
-                const SizedBox(height: 4),
-
-                Text(
-                  'Kelas: $kelas',
-                  style: TextStyle(
-                    fontSize: 10,
-                    color: Colors.grey[600],
-                  ),
-                ),
-
-                const SizedBox(height: 8),
-
-                // Badge status.
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 9,
-                    vertical: 5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: statusColor.withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Text(
-                    status,
-                    style: TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w600,
-                      color: statusColor,
+    return InkWell(
+      onTap: () => bukaFormPenilaian(item),
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.04),
+              blurRadius: 8,
+              offset: const Offset(0, 3),
+            ),
+          ],
+        ),
+        child: Row(
+          children: [
+            fotoSiswa(foto, nama),
+            const SizedBox(width: 13),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    nama,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: darkPurple,
+                      fontSize: 13,
+                      fontWeight: FontWeight.bold,
                     ),
                   ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // ==========================================
-  // EMPTY STATE
-  // ==========================================
-
-  Widget _buildEmptyState() {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              Icons.assignment_outlined,
-              size: 55,
-              color: Colors.grey[300],
-            ),
-            const SizedBox(height: 12),
-            Text(
-              widget.idSiswa != null
-                  ? 'Belum ada pengajuan bakat dari siswa ini'
-                  : 'Belum ada pengajuan bakat',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: Colors.grey[600],
-                fontSize: 13,
+                  const SizedBox(height: 5),
+                  Text(
+                    bakat,
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: Colors.grey[700],
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Kelas: $kelas',
+                    style: TextStyle(
+                      fontSize: 10,
+                      color: Colors.grey[600],
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 9,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: warna.withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      labelStatus(status),
+                      style: TextStyle(
+                        color: warna,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  // ==========================================
-  // ERROR STATE
-  // ==========================================
-
-  Widget _buildErrorState(Object error) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
             const Icon(
-              Icons.error_outline,
-              size: 45,
-              color: Colors.red,
-            ),
-            const SizedBox(height: 12),
-            const Text(
-              'Gagal mengambil data penilaian',
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                fontSize: 13,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              error.toString(),
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: Colors.grey,
-                fontSize: 11,
-              ),
-            ),
-            const SizedBox(height: 14),
-            ElevatedButton(
-              onPressed: _refreshData,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: purple,
-                foregroundColor: Colors.white,
-              ),
-              child: const Text('Coba Lagi'),
+              Icons.chevron_right_rounded,
+              color: purple,
+              size: 23,
             ),
           ],
         ),
@@ -536,9 +377,9 @@ class _PenilaianBakatPageState extends State<PenilaianBakatPage> {
     );
   }
 
-  // ==========================================
-  // BUILD HALAMAN
-  // ==========================================
+  // ======================================================
+  // BUILD
+  // ======================================================
 
   @override
   Widget build(BuildContext context) {
@@ -547,15 +388,6 @@ class _PenilaianBakatPageState extends State<PenilaianBakatPage> {
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0,
-        toolbarHeight: 58,
-        leading: IconButton(
-          onPressed: () => Navigator.pop(context),
-          icon: const Icon(
-            Icons.arrow_back_ios_new,
-            color: darkPurple,
-            size: 19,
-          ),
-        ),
         title: const Text(
           'Penilaian Bakat',
           style: TextStyle(
@@ -565,21 +397,24 @@ class _PenilaianBakatPageState extends State<PenilaianBakatPage> {
           ),
         ),
         centerTitle: true,
+        leading: IconButton(
+          onPressed: () => Navigator.pop(context),
+          icon: const Icon(
+            Icons.arrow_back_ios_new,
+            color: darkPurple,
+            size: 19,
+          ),
+        ),
         actions: [
           IconButton(
-            onPressed: _refreshData,
-            icon: const Icon(
-              Icons.refresh,
-              color: purple,
-            ),
+            onPressed: refreshData,
+            icon: const Icon(Icons.refresh, color: purple),
           ),
         ],
       ),
-
       body: SafeArea(
         child: Column(
           children: [
-            // Identitas siswa yang dipilih.
             if (widget.idSiswa != null)
               Container(
                 width: double.infinity,
@@ -594,7 +429,6 @@ class _PenilaianBakatPageState extends State<PenilaianBakatPage> {
                     Icon(
                       Icons.person_search_rounded,
                       color: purple,
-                      size: 21,
                     ),
                     SizedBox(width: 9),
                     Expanded(
@@ -611,27 +445,25 @@ class _PenilaianBakatPageState extends State<PenilaianBakatPage> {
                 ),
               ),
 
-            // Filter status.
             Padding(
               padding: const EdgeInsets.fromLTRB(14, 16, 14, 12),
               child: SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
                 child: Row(
                   children: List.generate(
-                    _tabs.length,
+                    tabs.length,
                     (index) => Padding(
                       padding: const EdgeInsets.only(right: 7),
-                      child: _buildTab(_tabs[index], index),
+                      child: buildTab(tabs[index], index),
                     ),
                   ),
                 ),
               ),
             ),
 
-            // Daftar penilaian.
             Expanded(
               child: FutureBuilder<List<Map<String, dynamic>>>(
-                future: _dataFuture,
+                future: dataFuture,
                 builder: (context, snapshot) {
                   if (snapshot.connectionState ==
                       ConnectionState.waiting) {
@@ -643,14 +475,56 @@ class _PenilaianBakatPageState extends State<PenilaianBakatPage> {
                   }
 
                   if (snapshot.hasError) {
-                    return _buildErrorState(snapshot.error!);
+                    return Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(20),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const Icon(
+                              Icons.error_outline,
+                              color: Colors.red,
+                              size: 42,
+                            ),
+                            const SizedBox(height: 10),
+                            const Text(
+                              'Gagal mengambil data penilaian',
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              snapshot.error.toString(),
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(fontSize: 11),
+                            ),
+                            const SizedBox(height: 12),
+                            ElevatedButton(
+                              onPressed: refreshData,
+                              child: const Text('Coba Lagi'),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
                   }
 
                   final semuaData = snapshot.data ?? [];
-                  final filteredData = _filterData(semuaData);
+                  final data = filterData(semuaData);
 
-                  if (semuaData.isEmpty || filteredData.isEmpty) {
-                    return _buildEmptyState();
+                  if (data.isEmpty) {
+                    return Center(
+                      child: Text(
+                        semuaData.isEmpty
+                            ? 'Belum ada pengajuan bakat'
+                            : 'Tidak ada data pada status ini',
+                        style: TextStyle(
+                          color: Colors.grey[600],
+                          fontSize: 13,
+                        ),
+                      ),
+                    );
                   }
 
                   return Column(
@@ -662,33 +536,26 @@ class _PenilaianBakatPageState extends State<PenilaianBakatPage> {
                         child: Align(
                           alignment: Alignment.centerLeft,
                           child: Text(
-                            '${filteredData.length} pengajuan ditemukan',
+                            '${data.length} pengajuan ditemukan',
                             style: TextStyle(
-                              fontSize: 11,
                               color: Colors.grey[600],
+                              fontSize: 11,
                             ),
                           ),
                         ),
                       ),
-
                       const SizedBox(height: 10),
-
                       Expanded(
                         child: RefreshIndicator(
                           color: purple,
-                          onRefresh: _refreshData,
+                          onRefresh: refreshData,
                           child: ListView.builder(
                             padding: const EdgeInsets.fromLTRB(
-                              14,
-                              4,
-                              14,
-                              16,
+                              14, 4, 14, 16,
                             ),
-                            itemCount: filteredData.length,
+                            itemCount: data.length,
                             itemBuilder: (context, index) {
-                              return _buildPengajuanCard(
-                                filteredData[index],
-                              );
+                              return buildCard(data[index]);
                             },
                           ),
                         ),
@@ -699,6 +566,347 @@ class _PenilaianBakatPageState extends State<PenilaianBakatPage> {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+// ======================================================
+// HALAMAN FORM PENILAIAN
+// ======================================================
+
+class FormPenilaianPage extends StatefulWidget {
+  final Map<String, dynamic> dataPengajuan;
+
+  const FormPenilaianPage({
+    super.key,
+    required this.dataPengajuan,
+  });
+
+  @override
+  State<FormPenilaianPage> createState() =>
+      _FormPenilaianPageState();
+}
+
+class _FormPenilaianPageState extends State<FormPenilaianPage> {
+  static const Color purple = Color(0xFF6C5CFF);
+  static const Color darkPurple = Color(0xFF29264F);
+  static const Color lightPurple = Color(0xFFEDEBFF);
+  static const Color background = Color(0xFFF8F9FC);
+
+  final TextEditingController catatanController =
+      TextEditingController();
+
+  double komposisi = 85;
+  double teknik = 82;
+  double detail = 90;
+
+  bool sudahDisimpan = false;
+
+  @override
+  void dispose() {
+    catatanController.dispose();
+    super.dispose();
+  }
+
+  // ======================================================
+  // SLIDER PENILAIAN
+  // ======================================================
+
+  Widget buildSlider({
+    required String judul,
+    required double nilai,
+    required ValueChanged<double> onChanged,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Expanded(
+              child: Text(
+                judul,
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: darkPurple,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ),
+            Text(
+              nilai.round().toString(),
+              style: const TextStyle(
+                fontSize: 12,
+                color: darkPurple,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ],
+        ),
+        Slider(
+          value: nilai,
+          min: 0,
+          max: 100,
+          activeColor: purple,
+          inactiveColor: Colors.grey.shade300,
+          onChanged: onChanged,
+        ),
+      ],
+    );
+  }
+
+  // ======================================================
+  // SIMPAN PENILAIAN
+  // ======================================================
+
+  void simpanPenilaian() {
+    // Penyimpanan permanen belum diaktifkan karena
+    // struktur tabel penilaian Supabase belum diketahui.
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text(
+          'Form penilaian sudah siap. Hubungkan tabel penilaian Supabase untuk menyimpan data.',
+        ),
+        duration: Duration(seconds: 3),
+      ),
+    );
+  }
+
+  // ======================================================
+  // BUILD FORM
+  // ======================================================
+
+  @override
+  Widget build(BuildContext context) {
+    final data = widget.dataPengajuan;
+
+    final nama = data['nama_siswa']?.toString() ?? '-';
+    final kelas = data['kelas']?.toString() ?? '-';
+    final bakat = data['nama_bakat']?.toString() ?? '-';
+    final foto = data['foto_profil']?.toString() ?? '';
+
+    return Scaffold(
+      backgroundColor: background,
+      appBar: AppBar(
+        backgroundColor: Colors.white,
+        elevation: 0,
+        leading: IconButton(
+          onPressed: () => Navigator.pop(context),
+          icon: const Icon(
+            Icons.arrow_back_ios_new,
+            color: darkPurple,
+            size: 19,
+          ),
+        ),
+        title: const Text(
+          'Form Penilaian',
+          style: TextStyle(
+            color: darkPurple,
+            fontSize: 16,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        centerTitle: true,
+      ),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(18),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // IDENTITAS SISWA
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 58,
+                      height: 58,
+                      decoration: const BoxDecoration(
+                        color: lightPurple,
+                        shape: BoxShape.circle,
+                      ),
+                      child: ClipOval(
+                        child: foto.isNotEmpty
+                            ? Image.network(
+                                foto,
+                                fit: BoxFit.cover,
+                                alignment: Alignment.topCenter,
+                                errorBuilder: (_, __, ___) =>
+                                    avatar(nama),
+                              )
+                            : avatar(nama),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            nama,
+                            style: const TextStyle(
+                              color: darkPurple,
+                              fontSize: 14,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            '$kelas • $bakat',
+                            style: TextStyle(
+                              color: Colors.grey[600],
+                              fontSize: 11,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              const SizedBox(height: 24),
+
+              // JUDUL
+              const Text(
+                'Aspek Penilaian',
+                style: TextStyle(
+                  color: darkPurple,
+                  fontSize: 15,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+
+              const SizedBox(height: 16),
+
+              // SLIDER 1
+              buildSlider(
+                judul: 'Komposisi & Tata Letak',
+                nilai: komposisi,
+                onChanged: (value) {
+                  setState(() => komposisi = value);
+                },
+              ),
+
+              const SizedBox(height: 12),
+
+              // SLIDER 2
+              buildSlider(
+                judul: 'Teknik',
+                nilai: teknik,
+                onChanged: (value) {
+                  setState(() => teknik = value);
+                },
+              ),
+
+              const SizedBox(height: 12),
+
+              // SLIDER 3
+              buildSlider(
+                judul: 'Detail & Kerapian',
+                nilai: detail,
+                onChanged: (value) {
+                  setState(() => detail = value);
+                },
+              ),
+
+              const SizedBox(height: 22),
+
+              // CATATAN GURU
+              const Text(
+                'Catatan Guru',
+                style: TextStyle(
+                  color: darkPurple,
+                  fontSize: 14,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+
+              const SizedBox(height: 10),
+
+              TextField(
+                controller: catatanController,
+                maxLines: 4,
+                decoration: InputDecoration(
+                  hintText: 'Tuliskan catatan dan rekomendasi...',
+                  hintStyle: TextStyle(
+                    fontSize: 12,
+                    color: Colors.grey[400],
+                  ),
+                  filled: true,
+                  fillColor: Colors.white,
+                  contentPadding: const EdgeInsets.all(14),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide(
+                      color: Colors.grey.shade300,
+                    ),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide(
+                      color: Colors.grey.shade300,
+                    ),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: const BorderSide(
+                      color: purple,
+                    ),
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 24),
+
+              // TOMBOL SIMPAN
+              SizedBox(
+                width: double.infinity,
+                height: 48,
+                child: ElevatedButton(
+                  onPressed: simpanPenilaian,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: purple,
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(13),
+                    ),
+                  ),
+                  child: const Text(
+                    'Simpan Penilaian',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget avatar(String nama) {
+    return Container(
+      color: lightPurple,
+      alignment: Alignment.center,
+      child: Text(
+        nama.isNotEmpty ? nama[0].toUpperCase() : '?',
+        style: const TextStyle(
+          color: purple,
+          fontSize: 22,
+          fontWeight: FontWeight.bold,
         ),
       ),
     );

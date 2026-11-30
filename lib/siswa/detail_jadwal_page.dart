@@ -58,7 +58,7 @@ class _DetailJadwalPageState extends State<DetailJadwalPage> {
       String role = '';
       String? idRole;
 
-      // Mengecek akun siswa.
+      // MENGECEK ROLE SISWA
       final siswa = await supabase
           .from('siswa')
           .select('id_siswa')
@@ -69,7 +69,7 @@ class _DetailJadwalPageState extends State<DetailJadwalPage> {
         role = 'siswa';
         idRole = siswa['id_siswa'].toString();
       } else {
-        // Mengecek akun guru.
+        // MENGECEK ROLE GURU
         final guru = await supabase
             .from('guru')
             .select('id_guru')
@@ -80,7 +80,7 @@ class _DetailJadwalPageState extends State<DetailJadwalPage> {
           role = 'guru';
           idRole = guru['id_guru'].toString();
         } else {
-          // Mengecek akun admin.
+          // MENGECEK ROLE ADMIN
           final admin = await supabase
               .from('admin')
               .select('id_admin')
@@ -98,14 +98,22 @@ class _DetailJadwalPageState extends State<DetailJadwalPage> {
         throw Exception('Role akun tidak ditemukan.');
       }
 
-      // Mengambil jadwal sesuai role.
-      var query = supabase.from('jadwal_kegiatan').select();
+      // ==========================================
+      // MENGAMBIL JADWAL BERDASARKAN ROLE
+      // ==========================================
 
-      if (role == 'siswa') {
-        query = query.eq('id_siswa', idRole);
-      } else if (role == 'guru') {
+      var query = supabase
+          .from('jadwal_kegiatan')
+          .select();
+
+      if (role == 'guru') {
+        // Guru hanya melihat jadwal yang ditugaskan kepadanya.
         query = query.eq('id_guru', idRole);
       }
+
+      // Siswa dan admin melihat seluruh jadwal.
+      // id_siswa pada jadwal masih NULL,
+      // sehingga siswa tidak menggunakan filter id_siswa.
 
       final response = await query.order(
         'tanggal',
@@ -115,23 +123,31 @@ class _DetailJadwalPageState extends State<DetailJadwalPage> {
       final jadwalList =
           List<Map<String, dynamic>>.from(response);
 
-      // Mengambil ID guru dan bakat dari jadwal.
+      // ==========================================
+      // MENGAMBIL ID GURU DAN ID BAKAT
+      // ==========================================
+
       final guruIds = jadwalList
           .map((item) => item['id_guru']?.toString())
-          .whereType<String>()
+          .where((id) => id != null && id.isNotEmpty)
+          .cast<String>()
           .toSet()
           .toList();
 
       final bakatIds = jadwalList
           .map((item) => item['id_bakat']?.toString())
-          .whereType<String>()
+          .where((id) => id != null && id.isNotEmpty)
+          .cast<String>()
           .toSet()
           .toList();
 
       Map<String, Map<String, dynamic>> guruMap = {};
       Map<String, Map<String, dynamic>> bakatMap = {};
 
-      // Mengambil nama guru.
+      // ==========================================
+      // MENGAMBIL NAMA GURU
+      // ==========================================
+
       if (guruIds.isNotEmpty) {
         final guruResponse = await supabase
             .from('guru')
@@ -144,7 +160,10 @@ class _DetailJadwalPageState extends State<DetailJadwalPage> {
         }
       }
 
-      // Mengambil informasi bakat.
+      // ==========================================
+      // MENGAMBIL NAMA BAKAT
+      // ==========================================
+
       if (bakatIds.isNotEmpty) {
         final bakatResponse = await supabase
             .from('bakat')
@@ -157,7 +176,10 @@ class _DetailJadwalPageState extends State<DetailJadwalPage> {
         }
       }
 
-      // Menggabungkan data jadwal dengan guru dan bakat.
+      // ==========================================
+      // MENGGABUNGKAN DATA JADWAL
+      // ==========================================
+
       final hasil = jadwalList.map((item) {
         final guruId = item['id_guru']?.toString();
         final bakatId = item['id_bakat']?.toString();
@@ -268,6 +290,7 @@ class _DetailJadwalPageState extends State<DetailJadwalPage> {
 
   String _formatBulan(dynamic tanggal) {
     final date = _parseTanggal(tanggal);
+
     if (date == null) return '-';
 
     const bulan = [
