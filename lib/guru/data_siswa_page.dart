@@ -39,19 +39,42 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
     super.dispose();
   }
 
-  // ---------------------------------------------------------------
-  // 1. AMBIL SEMUA SISWA YANG MEMILIKI PENGAJUAN BAKAT
-  // ---------------------------------------------------------------
+  // ============================================================
+  // 1. AMBIL DATA GURU YANG LOGIN
+  // ============================================================
 
-  Future<List<Map<String, dynamic>>> _ambilDataSiswa() async {
+  Future<Map<String, dynamic>> _ambilIdentitasGuru() async {
     final supabase = Supabase.instance.client;
     final user = supabase.auth.currentUser;
 
     if (user == null) {
-      throw Exception('Guru belum login. Silakan login kembali.');
+      throw Exception(
+        'Guru belum login. Silakan login kembali.',
+      );
     }
 
+    final guru = await supabase
+        .from('guru')
+        .select('id_guru, nama_guru')
+        .eq('user_id', user.id)
+        .maybeSingle();
+
+    if (guru == null) {
+      throw Exception('Data guru tidak ditemukan.');
+    }
+
+    return Map<String, dynamic>.from(guru);
+  }
+
+  // ============================================================
+  // 2. AMBIL DATA SISWA SESUAI GURU LOGIN
+  // ============================================================
+
+  Future<List<Map<String, dynamic>>> _ambilDataSiswa() async {
+    final supabase = Supabase.instance.client;
+
     try {
+<<<<<<< HEAD
       // 1. Ambil bidang keahlian guru yang login
       final dataGuru = await supabase
           .from('guru')
@@ -138,24 +161,47 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
       final pengajuan = await supabase
           .from('pengajuan_bakat')
           .select('id_siswa, bakat:id_bakat(nama_bakat, kategori)')
+=======
+      // A. Ambil identitas guru
+      final guru = await _ambilIdentitasGuru();
+
+      final idGuru = guru['id_guru'];
+
+      debugPrint('Guru login: ${guru['nama_guru']}');
+      debugPrint('ID Guru: $idGuru');
+
+      // B. Ambil pengajuan HANYA milik guru login
+      final pengajuan = await supabase
+          .from('pengajuan_bakat')
+          .select('id_siswa, id_bakat, id_guru')
+          .eq('id_guru', idGuru)
+>>>>>>> bbd06dc (update codingan)
           .order('id_siswa');
 
       if (pengajuan.isEmpty) {
+        debugPrint('Belum ada pengajuan untuk guru ini.');
         return [];
       }
 
-      // Menampung daftar bakat berdasarkan ID siswa.
-      final Map<String, List<String>> bakatPerSiswa = {};
+      // C. Kelompokkan ID siswa dan bakat
+      final Set<String> idSiswaSet = {};
+      final Set<String> idBakatSet = {};
 
-      // Menampung ID siswa agar tidak ada data ganda.
-      final Set<String> targetIdSiswaSet = {};
+      final Map<String, List<String>> bakatPerSiswa = {};
 
       for (final item in pengajuan) {
         final idSiswa = item['id_siswa']?.toString();
+<<<<<<< HEAD
         final dynamic rawBakat = item['bakat'];
+=======
+        final idBakat = item['id_bakat']?.toString();
+>>>>>>> bbd06dc (update codingan)
 
-        if (idSiswa == null || idSiswa.isEmpty) continue;
+        if (idSiswa == null || idBakat == null) {
+          continue;
+        }
 
+<<<<<<< HEAD
         Map<String, dynamic>? bakat;
         if (rawBakat is Map) {
           bakat = Map<String, dynamic>.from(rawBakat);
@@ -212,27 +258,81 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
       }
 
       if (targetIdSiswaSet.isEmpty) {
+=======
+        idSiswaSet.add(idSiswa);
+        idBakatSet.add(idBakat);
+
+        bakatPerSiswa.putIfAbsent(idSiswa, () => []);
+      }
+
+      if (idSiswaSet.isEmpty) {
+>>>>>>> bbd06dc (update codingan)
         return [];
       }
 
-      // Ambil data siswa berdasarkan seluruh ID pengajuan.
+      // D. Ambil data siswa berdasarkan ID hasil penugasan
       final siswaList = await supabase
           .from('siswa')
           .select(
             'id_siswa, nama_siswa, kelas, foto_profil',
           )
-          .filter(
+          .inFilter(
             'id_siswa',
-            'in',
-            '(${targetIdSiswaSet.join(',')})',
+            idSiswaSet.toList(),
           );
 
+      // E. Ambil nama bakat berdasarkan pengajuan guru
+      List<dynamic> bakatList = [];
+
+      if (idBakatSet.isNotEmpty) {
+        bakatList = await supabase
+            .from('bakat')
+            .select('id_bakat, nama_bakat')
+            .inFilter(
+              'id_bakat',
+              idBakatSet.toList(),
+            );
+      }
+
+      // F. Mapping nama bakat
+      final Map<String, String> bakatMap = {};
+
+      for (final bakat in bakatList) {
+        final idBakat = bakat['id_bakat'].toString();
+
+        bakatMap[idBakat] =
+            (bakat['nama_bakat'] ?? '-').toString();
+      }
+
+      // G. Hubungkan bakat dengan masing-masing siswa
+      for (final item in pengajuan) {
+        final idSiswa = item['id_siswa']?.toString();
+        final idBakat = item['id_bakat']?.toString();
+
+        if (idSiswa == null || idBakat == null) {
+          continue;
+        }
+
+        final namaBakat = bakatMap[idBakat];
+
+        if (namaBakat == null || namaBakat.isEmpty) {
+          continue;
+        }
+
+        bakatPerSiswa.putIfAbsent(idSiswa, () => []);
+
+        if (!bakatPerSiswa[idSiswa]!.contains(namaBakat)) {
+          bakatPerSiswa[idSiswa]!.add(namaBakat);
+        }
+      }
+
+      // H. Susun hasil akhir siswa
       final List<Map<String, dynamic>> hasil = [];
 
       for (final siswa in siswaList) {
-        final idStr = siswa['id_siswa'].toString();
+        final idSiswa = siswa['id_siswa'].toString();
 
-        final daftarBakat = bakatPerSiswa[idStr] ?? [];
+        final daftarBakat = bakatPerSiswa[idSiswa] ?? [];
 
         hasil.add({
           'id_siswa': siswa['id_siswa'],
@@ -246,9 +346,12 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
         });
       }
 
-      debugPrint('Total pengajuan: ${pengajuan.length}');
-      debugPrint('Total ID siswa: ${targetIdSiswaSet.length}');
-      debugPrint('Total siswa ditemukan: ${hasil.length}');
+      debugPrint('================================');
+      debugPrint('GURU: ${guru['nama_guru']}');
+      debugPrint('TOTAL PENGAJUAN: ${pengajuan.length}');
+      debugPrint('TOTAL SISWA: ${hasil.length}');
+      debugPrint('TOTAL BAKAT: ${idBakatSet.length}');
+      debugPrint('================================');
 
       return hasil;
     } catch (e) {
@@ -257,61 +360,67 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
     }
   }
 
-  // ---------------------------------------------------------------
-  // 2. REFRESH DATA
-  // ---------------------------------------------------------------
+  // ============================================================
+  // 3. REFRESH DATA
+  // ============================================================
 
   Future<void> _refreshData() async {
     final futureBaru = _ambilDataSiswa();
 
+    if (!mounted) return;
+
     setState(() {
+      _currentPage = 1;
       _siswaFuture = futureBaru;
     });
 
-    await futureBaru;
+    try {
+      await futureBaru;
+    } catch (e) {
+      debugPrint('Gagal refresh data siswa: $e');
+    }
   }
 
-  // ---------------------------------------------------------------
-  // 3. SEARCH DAN SORTING
-  // ---------------------------------------------------------------
+  // ============================================================
+  // 4. SEARCH DAN SORTING
+  // ============================================================
 
   List<Map<String, dynamic>> _filteredSiswa(
     List<Map<String, dynamic>> data,
   ) {
     final hasil = data.where((siswa) {
-      final nama = siswa['nama'].toString().toLowerCase();
-      final kelas = siswa['kelas'].toString().toLowerCase();
-      final bakat = siswa['bakat'].toString().toLowerCase();
+      final nama = siswa['nama']
+          .toString()
+          .toLowerCase();
+
+      final kelas = siswa['kelas']
+          .toString()
+          .toLowerCase();
+
+      final bakat = siswa['bakat']
+          .toString()
+          .toLowerCase();
 
       return nama.contains(_searchQuery) ||
           kelas.contains(_searchQuery) ||
           bakat.contains(_searchQuery);
     }).toList();
 
-    if (_sortType == 'A-Z') {
-      hasil.sort((a, b) {
-        return a['nama']
-            .toString()
-            .toLowerCase()
-            .compareTo(a['nama'] == b['nama']
-                ? b['nama'].toString().toLowerCase()
-                : b['nama'].toString().toLowerCase());
-      });
-    } else {
-      hasil.sort((a, b) {
-        return b['nama']
-            .toString()
-            .toLowerCase()
-            .compareTo(a['nama'].toString().toLowerCase());
-      });
-    }
+    hasil.sort((a, b) {
+      final namaA = a['nama'].toString().toLowerCase();
+      final namaB = b['nama'].toString().toLowerCase();
+
+      return _sortType == 'A-Z'
+          ? namaA.compareTo(namaB)
+          : namaB.compareTo(namaA);
+    });
 
     return hasil;
   }
 
-  // ---------------------------------------------------------------
-  // 4. NAVIGASI DETAIL SISWA
-  // ---------------------------------------------------------------
+  // ============================================================
+  // 5. NAVIGASI DETAIL SISWA
+  // ============================================================
 
   void _bukaDetailSiswa(Map<String, dynamic> siswa) {
     Navigator.push(
@@ -324,9 +433,9 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
     );
   }
 
-  // ---------------------------------------------------------------
-  // 5. FOTO PROFIL SISWA
-  // ---------------------------------------------------------------
+  // ============================================================
+  // 6. FOTO PROFIL SISWA
+  // ============================================================
 
   Widget _fotoSiswa(
     Map<String, dynamic> siswa, {
@@ -356,6 +465,7 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
         child: foto != null && foto.trim().isNotEmpty
             ? Image.network(
                 foto,
+                key: ValueKey(foto),
                 width: size,
                 height: size,
                 fit: BoxFit.cover,
@@ -386,16 +496,18 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
     );
   }
 
-  // ---------------------------------------------------------------
-  // 6. FOTO DEFAULT BERUPA INISIAL
-  // ---------------------------------------------------------------
+  // ============================================================
+  // 7. FOTO DEFAULT
+  // ============================================================
 
   Widget _inisialSiswa(String nama) {
     return Container(
       color: lightPurple,
       alignment: Alignment.center,
       child: Text(
-        nama.isNotEmpty ? nama[0].toUpperCase() : 'S',
+        nama.trim().isNotEmpty
+            ? nama.trim()[0].toUpperCase()
+            : 'S',
         style: const TextStyle(
           color: purple,
           fontWeight: FontWeight.bold,
@@ -405,9 +517,9 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
     );
   }
 
-  // ---------------------------------------------------------------
-  // 7. SEARCH DAN SORT BAR
-  // ---------------------------------------------------------------
+  // ============================================================
+  // 8. SEARCH DAN SORT BAR
+  // ============================================================
 
   Widget _buildSearchSortBar() {
     return Row(
@@ -480,7 +592,10 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
                 value: 'A-Z',
                 child: Row(
                   children: [
-                    Icon(Icons.arrow_downward_rounded, size: 18),
+                    Icon(
+                      Icons.arrow_downward_rounded,
+                      size: 18,
+                    ),
                     SizedBox(width: 8),
                     Text('Nama A - Z'),
                   ],
@@ -490,7 +605,10 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
                 value: 'Z-A',
                 child: Row(
                   children: [
-                    Icon(Icons.arrow_upward_rounded, size: 18),
+                    Icon(
+                      Icons.arrow_upward_rounded,
+                      size: 18,
+                    ),
                     SizedBox(width: 8),
                     Text('Nama Z - A'),
                   ],
@@ -503,9 +621,9 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
     );
   }
 
-  // ---------------------------------------------------------------
-  // 8. CARD DATA SISWA
-  // ---------------------------------------------------------------
+  // ============================================================
+  // 9. CARD DATA SISWA
+  // ============================================================
 
   Widget _buildSiswaCard(
     Map<String, dynamic> siswa, {
@@ -600,9 +718,9 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
     );
   }
 
-  // ---------------------------------------------------------------
-  // 9. EMPTY STATE
-  // ---------------------------------------------------------------
+  // ============================================================
+  // 10. EMPTY STATE
+  // ============================================================
 
   Widget _buildEmptyState() {
     return Center(
@@ -620,7 +738,7 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
             Text(
               _searchQuery.isNotEmpty
                   ? 'Siswa tidak ditemukan'
-                  : 'Belum ada siswa yang mengajukan bakat',
+                  : 'Belum ada siswa yang ditugaskan kepada Anda',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 13,
@@ -633,9 +751,9 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
     );
   }
 
-  // ---------------------------------------------------------------
-  // 10. ERROR STATE
-  // ---------------------------------------------------------------
+  // ============================================================
+  // 11. ERROR STATE
+  // ============================================================
 
   Widget _buildErrorState(Object error) {
     return Center(
@@ -681,9 +799,9 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
     );
   }
 
-  // ---------------------------------------------------------------
-  // 11. PAGINATION
-  // ---------------------------------------------------------------
+  // ============================================================
+  // 12. PAGINATION
+  // ============================================================
 
   Widget _buildPagination(int totalItems) {
     final totalPages = (totalItems / _itemsPerPage).ceil();
@@ -750,9 +868,9 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
     );
   }
 
-  // ---------------------------------------------------------------
-  // 12. BUILD HALAMAN UTAMA
-  // ---------------------------------------------------------------
+  // ============================================================
+  // 13. BUILD HALAMAN UTAMA
+  // ============================================================
 
   @override
   Widget build(BuildContext context) {
@@ -790,7 +908,8 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
-            final bool layarLebar = constraints.maxWidth > 700;
+            final bool layarLebar =
+                constraints.maxWidth > 700;
 
             final double horizontalPadding =
                 layarLebar ? 32 : 16;
@@ -817,7 +936,8 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
                   ),
                 ),
                 Expanded(
-                  child: FutureBuilder<List<Map<String, dynamic>>>(
+                  child: FutureBuilder<
+                      List<Map<String, dynamic>>>(
                     future: _siswaFuture,
                     builder: (context, snapshot) {
                       if (snapshot.connectionState ==
@@ -830,7 +950,9 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
                       }
 
                       if (snapshot.hasError) {
-                        return _buildErrorState(snapshot.error!);
+                        return _buildErrorState(
+                          snapshot.error!,
+                        );
                       }
 
                       final data = snapshot.data ?? [];
@@ -848,7 +970,8 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
                           _currentPage.clamp(1, totalPages);
 
                       if (_currentPage != currentPage) {
-                        WidgetsBinding.instance.addPostFrameCallback((_) {
+                        WidgetsBinding.instance
+                            .addPostFrameCallback((_) {
                           if (mounted) {
                             setState(() {
                               _currentPage = currentPage;
@@ -873,6 +996,8 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
                         onRefresh: _refreshData,
                         color: purple,
                         child: ListView.builder(
+                          physics:
+                              const AlwaysScrollableScrollPhysics(),
                           padding: EdgeInsets.symmetric(
                             horizontal: horizontalPadding,
                             vertical: 8,
@@ -881,7 +1006,8 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
                           itemBuilder: (context, index) {
                             return Center(
                               child: ConstrainedBox(
-                                constraints: const BoxConstraints(
+                                constraints:
+                                    const BoxConstraints(
                                   maxWidth: 900,
                                 ),
                                 child: _buildSiswaCard(

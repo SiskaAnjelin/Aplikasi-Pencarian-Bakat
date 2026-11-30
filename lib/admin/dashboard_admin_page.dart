@@ -1,9 +1,7 @@
-
 // HALAMAN: DASHBOARD ADMIN
 // Halaman utama untuk role Admin. Menampilkan statistik ringkasan
 // (total siswa, guru, jadwal, laporan), daftar profil siswa sesuai
 // bidang guru, serta navigasi ke menu pengelolaan data.
-
 
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -145,9 +143,10 @@ class _DashboardAdminPageState extends State<DashboardAdminPage> {
         throw Exception('Data guru tidak ditemukan.');
       }
 
-      final bidang = (guruResponse['deskripsi'] ?? guruResponse['bidang'] ?? '')
-          .toString()
-          .trim();
+      final bidang =
+          (guruResponse['deskripsi'] ?? guruResponse['bidang'] ?? '')
+              .toString()
+              .trim();
 
       if (bidang.isEmpty) {
         throw Exception('Bidang guru belum diisi.');
@@ -176,8 +175,7 @@ class _DashboardAdminPageState extends State<DashboardAdminPage> {
 
       setState(() {
         _bidangGuru = bidang;
-        _siswaTerbaru =
-            List<Map<String, dynamic>>.from(response);
+        _siswaTerbaru = List<Map<String, dynamic>>.from(response);
         _isLoadingSiswa = false;
       });
     } catch (e) {
@@ -332,67 +330,72 @@ class _DashboardAdminPageState extends State<DashboardAdminPage> {
   }
 
   // ==========================================
-  // KARTU STATISTIK RESPONSIF
+  // KARTU STATISTIK RESPONSIF DAN KLIKABLE
   // ==========================================
 
   Widget _statCard({
     required String title,
     required String value,
     required IconData icon,
+    required VoidCallback onTap,
   }) {
-    return Container(
-      width: double.infinity,
-      constraints: const BoxConstraints(
-        minHeight: 58,
-      ),
-      padding: const EdgeInsets.symmetric(
-        horizontal: 10,
-        vertical: 8,
-      ),
-      decoration: BoxDecoration(
-        color: cardGrey,
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Row(
-        children: [
-          Icon(
-            icon,
-            color: yellow,
-            size: 23,
-          ),
-
-          const SizedBox(width: 8),
-
-          Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: fontSize(8),
-                    color: Colors.black,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-
-                const SizedBox(height: 2),
-
-                Text(
-                  value,
-                  style: TextStyle(
-                    fontSize: fontSize(9),
-                    fontWeight: FontWeight.bold,
-                    color: Colors.black,
-                  ),
-                ),
-              ],
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(14),
+      child: Container(
+        width: double.infinity,
+        constraints: const BoxConstraints(
+          minHeight: 58,
+        ),
+        padding: const EdgeInsets.symmetric(
+          horizontal: 10,
+          vertical: 8,
+        ),
+        decoration: BoxDecoration(
+          color: cardGrey,
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Row(
+          children: [
+            Icon(
+              icon,
+              color: yellow,
+              size: 23,
             ),
-          ),
-        ],
+
+            const SizedBox(width: 8),
+
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: fontSize(8),
+                      color: Colors.black,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+
+                  const SizedBox(height: 2),
+
+                  Text(
+                    value,
+                    style: TextStyle(
+                      fontSize: fontSize(9),
+                      fontWeight: FontWeight.bold,
+                      color: Colors.black,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -906,6 +909,11 @@ class _DashboardAdminPageState extends State<DashboardAdminPage> {
                                           : '$_totalSiswa',
                                       icon:
                                           Icons.workspace_premium,
+                                      onTap: () {
+                                        _bukaHalaman(
+                                          '/kelola_siswa',
+                                        );
+                                      },
                                     ),
                                   ),
 
@@ -919,6 +927,11 @@ class _DashboardAdminPageState extends State<DashboardAdminPage> {
                                           : '$_totalGuru',
                                       icon: Icons
                                           .person_add_alt_1_rounded,
+                                      onTap: () {
+                                        _bukaHalaman(
+                                          '/kelola_guru',
+                                        );
+                                      },
                                     ),
                                   ),
                                 ],
@@ -934,12 +947,17 @@ class _DashboardAdminPageState extends State<DashboardAdminPage> {
                                 children: [
                                   Expanded(
                                     child: _statCard(
-                                      title: 'Jadwal Tampil',
+                                      title: 'Jadwal',
                                       value: _isLoading
                                           ? '...'
                                           : '$_totalJadwal',
                                       icon: Icons
                                           .calendar_month_rounded,
+                                      onTap: () {
+                                        _bukaHalaman(
+                                          '/detail_jadwal',
+                                        );
+                                      },
                                     ),
                                   ),
 
@@ -952,6 +970,11 @@ class _DashboardAdminPageState extends State<DashboardAdminPage> {
                                           ? '...'
                                           : '$_totalLaporan',
                                       icon: Icons.school_outlined,
+                                      onTap: () {
+                                        _bukaHalaman(
+                                          '/laporan',
+                                        );
+                                      },
                                     ),
                                   ),
                                 ],
@@ -975,7 +998,9 @@ class _DashboardAdminPageState extends State<DashboardAdminPage> {
                                 icon: Icons.person,
                                 title: 'Kelola Data Siswa',
                                 onTap: () {
-                                  _bukaHalaman('/kelola_siswa');
+                                  _bukaHalaman(
+                                    '/kelola_siswa',
+                                  );
                                 },
                               ),
 
@@ -983,7 +1008,9 @@ class _DashboardAdminPageState extends State<DashboardAdminPage> {
                                 icon: Icons.person_outline,
                                 title: 'Kelola Guru Juri',
                                 onTap: () {
-                                  _bukaHalaman('/kelola_guru');
+                                  _bukaHalaman(
+                                    '/kelola_guru',
+                                  );
                                 },
                               ),
 
@@ -992,7 +1019,9 @@ class _DashboardAdminPageState extends State<DashboardAdminPage> {
                                     Icons.calendar_month_outlined,
                                 title: 'Kelola Jadwal Penampilan',
                                 onTap: () {
-                                  _bukaHalaman('/detail_jadwal');
+                                  _bukaHalaman(
+                                    '/detail_jadwal',
+                                  );
                                 },
                               ),
 

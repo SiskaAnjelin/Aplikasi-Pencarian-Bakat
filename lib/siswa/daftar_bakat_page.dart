@@ -273,7 +273,7 @@ class _DaftarBakatPageState extends State<DaftarBakatPage> {
         return const Color(0xFF6C63FF);
 
       case 'potensial':
-        return const Color(0xFFFFC857);
+        return yellow;
 
       case 'dalam proses':
       case 'menunggu':

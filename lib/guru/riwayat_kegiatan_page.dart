@@ -24,6 +24,9 @@ class _RiwayatKegiatanPageState
   String selectedFilter = 'Semua';
   String? errorMessage;
 
+  String? idGuruLogin;
+  String namaGuru = '';
+
   @override
   void initState() {
     super.initState();
@@ -31,7 +34,7 @@ class _RiwayatKegiatanPageState
   }
 
   // ==========================================
-  // AMBIL RIWAYAT KEGIATAN GURU
+  // AMBIL RIWAYAT KEGIATAN KHUSUS GURU LOGIN
   // ==========================================
 
   Future<void> loadRiwayat() async {
@@ -43,7 +46,7 @@ class _RiwayatKegiatanPageState
     });
 
     try {
-      // 1. Periksa akun yang sedang login
+      // 1. Ambil akun yang sedang login
       final user = supabase.auth.currentUser;
 
       if (user == null) {
@@ -52,7 +55,10 @@ class _RiwayatKegiatanPageState
         );
       }
 
-      // 2. Cari data guru berdasarkan user_id
+      debugPrint('========== RIWAYAT KEGIATAN ==========');
+      debugPrint('User login: ${user.id}');
+
+      // 2. Cari ID guru berdasarkan user_id
       final guruResponse = await supabase
           .from('guru')
           .select('id_guru, nama_guru')
@@ -61,23 +67,33 @@ class _RiwayatKegiatanPageState
 
       if (guruResponse == null) {
         throw Exception(
-          'Data guru tidak ditemukan. Pastikan akun sudah terhubung dengan tabel guru.',
+          'Data guru tidak ditemukan. '
+          'Pastikan akun sudah terhubung dengan tabel guru.',
         );
       }
 
       final idGuru = guruResponse['id_guru'].toString();
 
-      debugPrint('========== RIWAYAT GURU ==========');
-      debugPrint('User ID: ${user.id}');
-      debugPrint('ID Guru: $idGuru');
-      debugPrint('Nama Guru: ${guruResponse['nama_guru']}');
+      idGuruLogin = idGuru;
+      namaGuru = guruResponse['nama_guru']?.toString() ?? '';
 
-      // 3. Ambil jadwal khusus guru yang sedang login
+      debugPrint('ID Guru: $idGuru');
+      debugPrint('Nama Guru: $namaGuru');
+
+      // 3. Ambil jadwal HANYA milik guru yang login
       final response = await supabase
           .from('jadwal_kegiatan')
           .select(
-            'id_jadwal, nama_kegiatan, tanggal, waktu, tempat, '
-            'status, deskripsi_kegiatan, id_guru, id_bakat, id_siswa',
+            'id_jadwal, '
+            'nama_kegiatan, '
+            'tanggal, '
+            'waktu, '
+            'tempat, '
+            'status, '
+            'deskripsi_kegiatan, '
+            'id_guru, '
+            'id_bakat, '
+            'id_siswa',
           )
           .eq('id_guru', idGuru)
           .order('tanggal', ascending: false);
@@ -86,7 +102,19 @@ class _RiwayatKegiatanPageState
 
       debugPrint('Jumlah jadwal guru: ${data.length}');
 
-      // 4. Kumpulkan ID siswa dan bakat
+      // 4. Jika guru belum memiliki jadwal
+      if (data.isEmpty) {
+        if (!mounted) return;
+
+        setState(() {
+          kegiatanList = [];
+          isLoading = false;
+        });
+
+        return;
+      }
+
+      // 5. Ambil semua ID siswa dari jadwal guru
       final siswaIds = data
           .map((item) => item['id_siswa'])
           .where((id) => id != null)
@@ -94,6 +122,7 @@ class _RiwayatKegiatanPageState
           .toSet()
           .toList();
 
+      // 6. Ambil semua ID bakat dari jadwal guru
       final bakatIds = data
           .map((item) => item['id_bakat'])
           .where((id) => id != null)
@@ -104,7 +133,7 @@ class _RiwayatKegiatanPageState
       final Map<String, String> siswaMap = {};
       final Map<String, String> bakatMap = {};
 
-      // 5. Ambil nama siswa
+      // 7. Ambil nama siswa berdasarkan ID yang ditemukan
       if (siswaIds.isNotEmpty) {
         final siswaResponse = await supabase
             .from('siswa')
@@ -113,11 +142,11 @@ class _RiwayatKegiatanPageState
 
         for (final siswa in siswaResponse) {
           siswaMap[siswa['id_siswa'].toString()] =
-              (siswa['nama_siswa'] ?? 'Nama siswa').toString();
+              siswa['nama_siswa']?.toString() ?? 'Nama siswa';
         }
       }
 
-      // 6. Ambil nama bakat
+      // 8. Ambil nama bakat berdasarkan ID yang ditemukan
       if (bakatIds.isNotEmpty) {
         final bakatResponse = await supabase
             .from('bakat')
@@ -126,11 +155,11 @@ class _RiwayatKegiatanPageState
 
         for (final bakat in bakatResponse) {
           bakatMap[bakat['id_bakat'].toString()] =
-              (bakat['nama_bakat'] ?? 'Nama bakat').toString();
+              bakat['nama_bakat']?.toString() ?? 'Nama bakat';
         }
       }
 
-      // 7. Gabungkan data jadwal, siswa, dan bakat
+      // 9. Gabungkan jadwal dengan nama siswa dan bakat
       final hasil = data.map((item) {
         final idSiswa = item['id_siswa']?.toString();
         final idBakat = item['id_bakat']?.toString();
@@ -198,8 +227,18 @@ class _RiwayatKegiatanPageState
     if (date == null) return tanggal.toString();
 
     const bulan = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
-      'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des',
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'Mei',
+      'Jun',
+      'Jul',
+      'Agu',
+      'Sep',
+      'Okt',
+      'Nov',
+      'Des',
     ];
 
     return '${date.day} ${bulan[date.month - 1]} ${date.year}';
@@ -210,7 +249,7 @@ class _RiwayatKegiatanPageState
   // ==========================================
 
   Color getStatusColor(String status) {
-    switch (status.toLowerCase()) {
+    switch (status.trim().toLowerCase()) {
       case 'selesai':
         return Colors.green.shade100;
       case 'aktif':
@@ -223,7 +262,7 @@ class _RiwayatKegiatanPageState
   }
 
   Color getStatusTextColor(String status) {
-    switch (status.toLowerCase()) {
+    switch (status.trim().toLowerCase()) {
       case 'selesai':
         return Colors.green.shade800;
       case 'aktif':
@@ -512,7 +551,7 @@ class _RiwayatKegiatanPageState
 
   Widget errorState() {
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -550,7 +589,7 @@ class _RiwayatKegiatanPageState
               ),
               child: const Text(
                 'Coba Lagi',
-                style: TextStyle(fontSize: 10),
+                style: TextStyle(fontSize: 12),
               ),
             ),
           ],
@@ -615,7 +654,7 @@ class _RiwayatKegiatanPageState
                           ),
                           IconButton(
                             tooltip: 'Muat ulang',
-                            onPressed: loadRiwayat,
+                            onPressed: isLoading ? null : loadRiwayat,
                             icon: const Icon(
                               Icons.refresh_rounded,
                               color: purple,
@@ -632,8 +671,7 @@ class _RiwayatKegiatanPageState
                         horizontal: horizontalPadding,
                       ),
                       child: Column(
-                        crossAxisAlignment:
-                            CrossAxisAlignment.start,
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           const Text(
                             'Daftar Riwayat Pengujian',
@@ -690,14 +728,11 @@ class _RiwayatKegiatanPageState
                                         physics:
                                             const AlwaysScrollableScrollPhysics(),
                                         padding: EdgeInsets.symmetric(
-                                          horizontal:
-                                              horizontalPadding,
+                                          horizontal: horizontalPadding,
                                           vertical: 8,
                                         ),
-                                        itemCount:
-                                            filteredList.length,
-                                        itemBuilder:
-                                            (context, index) {
+                                        itemCount: filteredList.length,
+                                        itemBuilder: (context, index) {
                                           return buildKegiatanCard(
                                             filteredList[index],
                                           );
@@ -714,4 +749,4 @@ class _RiwayatKegiatanPageState
       ),
     );
   }
-} 
+}
