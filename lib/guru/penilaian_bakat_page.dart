@@ -715,7 +715,27 @@ class _FormPenilaianPageState extends State<FormPenilaianPage> {
       // Ambil id_guru atau id, fallback ke user.id agar tidak pernah null
       final idGuru = (hasilGuru?['id_guru'] ?? hasilGuru?['id'] ?? user.id).toString();
 
-      // Masukkan tiga nilai aspek dan catatan ke tabel penilaian.
+      // 1. Simpan nilai dan rekomendasi langsung ke tabel pengajuan_bakat
+      try {
+        await supabase
+            .from('pengajuan_bakat')
+            .update({
+              'status': 'Selesai',
+              'rekomendasi': catatanController.text.trim().isEmpty
+                  ? null
+                  : catatanController.text.trim(),
+              'nilai_kreativitas': komposisi.round(),
+              'nilai_teknik': teknik.round(),
+              'nilai_konsistensi': detail.round(),
+              'id_guru': idGuru,
+            })
+            .eq('id_siswa', idSiswa)
+            .eq('id_bakat', idBakat);
+      } catch (ePengajuan) {
+        debugPrint('Catatan update pengajuan_bakat: $ePengajuan');
+      }
+
+      // 2. Masukkan tiga nilai aspek dan catatan ke tabel penilaian (jika tabel penilaian tersedia di Supabase)
       try {
         await supabase.from('penilaian').insert({
           'id_siswa': idSiswa,
@@ -728,38 +748,26 @@ class _FormPenilaianPageState extends State<FormPenilaianPage> {
               ? null
               : catatanController.text.trim(),
         });
-      } catch (_) {
-        // Fallback jika kolom id berupa integer
-        final idSiswaInt = int.tryParse(idSiswa.toString());
-        final idBakatInt = int.tryParse(idBakat.toString());
-        final idGuruInt = int.tryParse(idGuru);
+      } catch (ePenilaian) {
+        debugPrint('Catatan insert penilaian: $ePenilaian');
+        try {
+          final idSiswaInt = int.tryParse(idSiswa.toString());
+          final idBakatInt = int.tryParse(idBakat.toString());
+          final idGuruInt = int.tryParse(idGuru);
 
-        await supabase.from('penilaian').insert({
-          'id_siswa': idSiswaInt ?? idSiswa,
-          'id_guru': idGuruInt ?? idGuru,
-          'id_bakat': idBakatInt ?? idBakat,
-          'komposisi_tata_letak': komposisi.round(),
-          'teknik': teknik.round(),
-          'detail_kerapian': detail.round(),
-          'catatan_guru': catatanController.text.trim().isEmpty
-              ? null
-              : catatanController.text.trim(),
-        });
+          await supabase.from('penilaian').insert({
+            'id_siswa': idSiswaInt ?? idSiswa,
+            'id_guru': idGuruInt ?? idGuru,
+            'id_bakat': idBakatInt ?? idBakat,
+            'komposisi_tata_letak': komposisi.round(),
+            'teknik': teknik.round(),
+            'detail_kerapian': detail.round(),
+            'catatan_guru': catatanController.text.trim().isEmpty
+                ? null
+                : catatanController.text.trim(),
+          });
+        } catch (_) {}
       }
-
-      // Perbarui juga status di pengajuan_bakat menjadi Selesai / Dinilai
-      try {
-        await supabase
-            .from('pengajuan_bakat')
-            .update({
-              'status': 'Selesai',
-              'rekomendasi': catatanController.text.trim().isEmpty
-                  ? null
-                  : catatanController.text.trim(),
-            })
-            .eq('id_siswa', idSiswa)
-            .eq('id_bakat', idBakat);
-      } catch (_) {}
 
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(

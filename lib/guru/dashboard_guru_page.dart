@@ -204,9 +204,33 @@ class _DashboardGuruPageState extends State<DashboardGuruPage> {
         }
       }
 
-      final totalSiswaTampil = listKeahlian.isEmpty
-          ? dataSiswa.length
-          : idSiswaSesuaiKeahlian.length;
+      // Fallback: Jika tidak ada siswa yang cocok dengan bidang guru,
+      // tampilkan potensi siswa terbaru agar dashboard tidak kosong.
+      if (potensiTerbaru.isEmpty) {
+        for (final pengajuan in dataPengajuan) {
+          final idSiswa = pengajuan['id_siswa']?.toString();
+          final idBakat = pengajuan['id_bakat']?.toString();
+
+          final siswa = siswaMap[idSiswa];
+          final bakat = bakatMap[idBakat];
+
+          if (siswa != null && bakat != null) {
+            final namaBakat = (bakat['nama_bakat'] ?? '').toString();
+            potensiTerbaru.add({
+              'id_siswa': siswa['id_siswa'],
+              'nama_siswa': siswa['nama_siswa'] ?? '-',
+              'kelas': siswa['kelas'] ?? '-',
+              'foto_profil': siswa['foto_profil'],
+              'nama_bakat': namaBakat.isEmpty ? '-' : namaBakat,
+            });
+            if (potensiTerbaru.length == 3) break;
+          }
+        }
+      }
+
+      final totalSiswaTampil = idSiswaSesuaiKeahlian.isNotEmpty
+          ? idSiswaSesuaiKeahlian.length
+          : dataSiswa.length;
 
       return {
         'totalSiswa': totalSiswaTampil,

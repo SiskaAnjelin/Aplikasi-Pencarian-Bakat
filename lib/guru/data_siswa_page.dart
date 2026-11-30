@@ -152,9 +152,16 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
 
       for (final item in pengajuan) {
         final idSiswa = item['id_siswa']?.toString();
-        final bakat = item['bakat'];
+        final dynamic rawBakat = item['bakat'];
 
         if (idSiswa == null || idSiswa.isEmpty) continue;
+
+        Map<String, dynamic>? bakat;
+        if (rawBakat is Map) {
+          bakat = Map<String, dynamic>.from(rawBakat);
+        } else if (rawBakat is List && rawBakat.isNotEmpty && rawBakat.first is Map) {
+          bakat = Map<String, dynamic>.from(rawBakat.first);
+        }
 
         if (bakat != null) {
           final namaBakat =
@@ -171,6 +178,35 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
           if (namaBakat.isNotEmpty &&
               !bakatPerSiswa[idSiswa]!.contains(namaBakat)) {
             bakatPerSiswa[idSiswa]!.add(namaBakat);
+          }
+        }
+      }
+
+      // Fallback aman: Jika hasil filter keahlian kosong (misal belum ada siswa yang cocok),
+      // tampilkan semua siswa yang ada di pengajuan agar data tidak hilang / kosong.
+      if (targetIdSiswaSet.isEmpty) {
+        for (final item in pengajuan) {
+          final idSiswa = item['id_siswa']?.toString();
+          final dynamic rawBakat = item['bakat'];
+
+          if (idSiswa == null || idSiswa.isEmpty) continue;
+
+          Map<String, dynamic>? bakat;
+          if (rawBakat is Map) {
+            bakat = Map<String, dynamic>.from(rawBakat);
+          } else if (rawBakat is List && rawBakat.isNotEmpty && rawBakat.first is Map) {
+            bakat = Map<String, dynamic>.from(rawBakat.first);
+          }
+
+          targetIdSiswaSet.add(idSiswa);
+          bakatPerSiswa.putIfAbsent(idSiswa, () => []);
+
+          if (bakat != null) {
+            final namaBakat = (bakat['nama_bakat'] ?? '').toString().trim();
+            if (namaBakat.isNotEmpty &&
+                !bakatPerSiswa[idSiswa]!.contains(namaBakat)) {
+              bakatPerSiswa[idSiswa]!.add(namaBakat);
+            }
           }
         }
       }
