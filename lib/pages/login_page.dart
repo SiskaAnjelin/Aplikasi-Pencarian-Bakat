@@ -1,9 +1,4 @@
 
-// ------------------------------------------------------------------
-// HALAMAN: LOGIN MULTI-ROLE (SISWA, GURU, ADMIN)
-// Autentikasi menggunakan Supabase Auth dan pengecekan role.
-// ------------------------------------------------------------------
-
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -51,6 +46,8 @@ class _LoginPageState extends State<LoginPage> {
       return;
     }
 
+    if (_isLoading) return;
+
     setState(() {
       _isLoading = true;
     });
@@ -74,7 +71,7 @@ class _LoginPageState extends State<LoginPage> {
 
       String? dashboard;
 
-      // Cek akun siswa
+      // CEK SISWA
       final siswa = await supabase
           .from('siswa')
           .select()
@@ -86,7 +83,7 @@ class _LoginPageState extends State<LoginPage> {
       if (siswa != null) {
         dashboard = '/dashboard_siswa';
       } else {
-        // Cek akun guru
+        // CEK GURU
         final guru = await supabase
             .from('guru')
             .select()
@@ -98,7 +95,7 @@ class _LoginPageState extends State<LoginPage> {
         if (guru != null) {
           dashboard = '/dashboard_guru';
         } else {
-          // Cek akun admin
+          // CEK ADMIN
           final admin = await supabase
               .from('admin')
               .select()
@@ -222,12 +219,19 @@ class _LoginPageState extends State<LoginPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
+
+      // Mencegah halaman bergeser ketika keyboard muncul.
+      resizeToAvoidBottomInset: false,
+
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
             return Stack(
               children: [
+                // ----------------------------------------------------
                 // FORM LOGIN
+                // ----------------------------------------------------
+
                 Positioned.fill(
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
@@ -236,6 +240,8 @@ class _LoginPageState extends State<LoginPage> {
                     child: LayoutBuilder(
                       builder: (context, innerConstraints) {
                         return SingleChildScrollView(
+                          keyboardDismissBehavior:
+                              ScrollViewKeyboardDismissBehavior.onDrag,
                           child: ConstrainedBox(
                             constraints: BoxConstraints(
                               minHeight: innerConstraints.maxHeight,
@@ -298,7 +304,8 @@ class _LoginPageState extends State<LoginPage> {
                                         borderRadius:
                                             BorderRadius.circular(30),
                                       ),
-                                      enabledBorder: OutlineInputBorder(
+                                      enabledBorder:
+                                          OutlineInputBorder(
                                         borderRadius:
                                             BorderRadius.circular(30),
                                         borderSide: BorderSide(
@@ -356,7 +363,8 @@ class _LoginPageState extends State<LoginPage> {
                                         borderRadius:
                                             BorderRadius.circular(30),
                                       ),
-                                      enabledBorder: OutlineInputBorder(
+                                      enabledBorder:
+                                          OutlineInputBorder(
                                         borderRadius:
                                             BorderRadius.circular(30),
                                         borderSide: BorderSide(
@@ -377,13 +385,15 @@ class _LoginPageState extends State<LoginPage> {
                                       onPressed: _isLoading
                                           ? null
                                           : _handleLogin,
-                                      style: ElevatedButton.styleFrom(
+                                      style:
+                                          ElevatedButton.styleFrom(
                                         backgroundColor: purple,
                                         foregroundColor: Colors.white,
                                         disabledBackgroundColor:
                                             purple.withOpacity(0.6),
                                         elevation: 0,
-                                        shape: RoundedRectangleBorder(
+                                        shape:
+                                            RoundedRectangleBorder(
                                           borderRadius:
                                               BorderRadius.circular(10),
                                         ),
@@ -414,7 +424,8 @@ class _LoginPageState extends State<LoginPage> {
                                   // HUBUNGI ADMIN
                                   Center(
                                     child: Wrap(
-                                      alignment: WrapAlignment.center,
+                                      alignment:
+                                          WrapAlignment.center,
                                       spacing: 4,
                                       runSpacing: 4,
                                       children: [
@@ -435,7 +446,8 @@ class _LoginPageState extends State<LoginPage> {
                                               fontWeight:
                                                   FontWeight.bold,
                                               decoration:
-                                                  TextDecoration.underline,
+                                                  TextDecoration
+                                                      .underline,
                                             ),
                                           ),
                                         ),
@@ -454,28 +466,38 @@ class _LoginPageState extends State<LoginPage> {
                   ),
                 ),
 
-                // LINGKARAN UNGU - STATIS
+                // ----------------------------------------------------
+                // LINGKARAN UNGU - POSISI TETAP
+                // ----------------------------------------------------
+
                 Positioned(
                   top: 15,
                   right: -35,
-                  child: Container(
-                    width: 85,
-                    height: 85,
-                    decoration: BoxDecoration(
-                      color: purple,
-                      shape: BoxShape.circle,
+                  child: IgnorePointer(
+                    child: Container(
+                      width: 85,
+                      height: 85,
+                      decoration: BoxDecoration(
+                        color: purple,
+                        shape: BoxShape.circle,
+                      ),
                     ),
                   ),
                 ),
 
-                // BINTANG KUNING - STATIS / TIDAK BERGERAK
+                // ----------------------------------------------------
+                // BINTANG KUNING - POSISI TETAP
+                // ----------------------------------------------------
+
                 Positioned(
                   bottom: 115,
                   left: 25,
-                  child: Icon(
-                    Icons.star_rounded,
-                    size: 35,
-                    color: yellow,
+                  child: IgnorePointer(
+                    child: Icon(
+                      Icons.star_rounded,
+                      size: 35,
+                      color: yellow,
+                    ),
                   ),
                 ),
               ],
