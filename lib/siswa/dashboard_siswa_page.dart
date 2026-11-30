@@ -1,9 +1,3 @@
-// ------------------------------------------------------------------
-// HALAMAN: DASHBOARD SISWA
-// Halaman beranda utama untuk role Siswa.
-// Menampilkan salam pembuka, ringkasan statistik bakat (total, unggul, potensial),
-// tombol pengajuan bakat baru, dan bottom navigation bar.
-// ------------------------------------------------------------------
 
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -16,7 +10,7 @@ class DashboardSiswaPage extends StatefulWidget {
 }
 
 class _DashboardSiswaPageState extends State<DashboardSiswaPage> {
-  // Warna tema antarmuka
+  // Warna tema
   static const Color purple = Color(0xFF7062F5);
   static const Color darkPurple = Color(0xFF29264F);
   static const Color yellow = Color(0xFFFFC857);
@@ -24,7 +18,6 @@ class _DashboardSiswaPageState extends State<DashboardSiswaPage> {
 
   int _currentIndex = 0;
 
-  // Penampung data profil siswa dan statistik bakat dari Supabase
   late Future<Map<String, dynamic>?> _dataSiswaFuture;
 
   @override
@@ -33,9 +26,10 @@ class _DashboardSiswaPageState extends State<DashboardSiswaPage> {
     _dataSiswaFuture = _ambilDataSiswa();
   }
 
-  // ------------------------------------------------------------------
-  // 1. QUERY SUPABASE: Ambil profil siswa & hitung ringkasan statistik
-  // ------------------------------------------------------------------
+  // ==========================================================
+  // AMBIL DATA SISWA DARI SUPABASE
+  // ==========================================================
+
   Future<Map<String, dynamic>?> _ambilDataSiswa() async {
     final supabase = Supabase.instance.client;
     final user = supabase.auth.currentUser;
@@ -45,7 +39,6 @@ class _DashboardSiswaPageState extends State<DashboardSiswaPage> {
     }
 
     try {
-      // 1. Ambil nama dan kelas siswa berdasarkan auth user_id
       final data = await supabase
           .from('siswa')
           .select('id_siswa, nama_siswa, kelas, user_id')
@@ -54,20 +47,24 @@ class _DashboardSiswaPageState extends State<DashboardSiswaPage> {
 
       if (data == null) return null;
 
-      // 2. Ambil riwayat pengajuan bakat yang diajukan oleh siswa ini
       final pengajuanList = await supabase
           .from('pengajuan_bakat')
-          .select('id_pengajuan, status, rekomendasi, bakat:id_bakat(nama_bakat, kategori)')
+          .select(
+            'id_pengajuan, status, rekomendasi, '
+            'bakat:id_bakat(nama_bakat, kategori)',
+          )
           .eq('id_siswa', data['id_siswa'])
           .order('tanggal_pengajuan', ascending: false);
 
       int totalUnggul = 0;
       int totalPotensial = 0;
 
-      // 3. Kalkulasi jumlah bakat unggul vs potensial dari status & rekomendasi
       for (final item in pengajuanList) {
-        final st = (item['status'] ?? '').toString().toLowerCase();
-        final rek = (item['rekomendasi'] ?? '').toString().toLowerCase();
+        final st =
+            (item['status'] ?? '').toString().toLowerCase();
+        final rek =
+            (item['rekomendasi'] ?? '').toString().toLowerCase();
+
         if (st.contains('unggul') || rek.contains('unggul')) {
           totalUnggul++;
         } else if (st.contains('potensial') ||
@@ -92,10 +89,13 @@ class _DashboardSiswaPageState extends State<DashboardSiswaPage> {
     }
   }
 
-  // ------------------------------------------------------------------
-  // 2. NAVIGASI BOTTOM BAR
-  // ------------------------------------------------------------------
+  // ==========================================================
+  // NAVIGASI BOTTOM BAR
+  // ==========================================================
+
   void _onNavTap(int index) {
+    if (index == _currentIndex) return;
+
     setState(() {
       _currentIndex = index;
     });
@@ -103,21 +103,28 @@ class _DashboardSiswaPageState extends State<DashboardSiswaPage> {
     switch (index) {
       case 0:
         break;
+
       case 1:
         Navigator.pushNamed(context, '/daftar_bakat');
         break;
+
       case 2:
-        Navigator.pushNamed(context, '/detail_jadwal_siswa');
+        Navigator.pushNamed(context, '/riwayat_bakat');
         break;
+
       case 3:
         Navigator.pushNamed(context, '/profil_siswa');
         break;
     }
   }
 
-  // Buka halaman tambah bakat, lalu refresh dashboard otomatis saat kembali
+  // ==========================================================
+  // TAMBAH BAKAT
+  // ==========================================================
+
   void _keTambahBakat() async {
     await Navigator.pushNamed(context, '/tambah_bakat');
+
     if (mounted) {
       setState(() {
         _dataSiswaFuture = _ambilDataSiswa();
@@ -125,9 +132,10 @@ class _DashboardSiswaPageState extends State<DashboardSiswaPage> {
     }
   }
 
-  // ------------------------------------------------------------------
-  // 3. TAMPILAN UTAMA DASHBOARD
-  // ------------------------------------------------------------------
+  // ==========================================================
+  // TAMPILAN DASHBOARD
+  // ==========================================================
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -168,12 +176,9 @@ class _DashboardSiswaPageState extends State<DashboardSiswaPage> {
                     builder: (context, snapshot) {
                       String nama = 'Siswa';
 
-                      if (snapshot.hasData && snapshot.data != null) {
+                      if (snapshot.hasData &&
+                          snapshot.data != null) {
                         nama = snapshot.data!['nama_siswa'] ?? 'Siswa';
-                      }
-
-                      if (snapshot.hasError) {
-                        nama = 'Siswa';
                       }
 
                       return Text(
@@ -203,7 +208,7 @@ class _DashboardSiswaPageState extends State<DashboardSiswaPage> {
 
                   const SizedBox(height: 18),
 
-                  // tombol tambah bakat
+                  // TOMBOL TAMBAH BAKAT
                   SizedBox(
                     width: double.infinity,
                     height: 42,
@@ -236,19 +241,26 @@ class _DashboardSiswaPageState extends State<DashboardSiswaPage> {
 
                   const SizedBox(height: 22),
 
-                  // statistik & daftar bakat asli dari Supabase
+                  // STATISTIK DAN DAFTAR BAKAT
                   FutureBuilder<Map<String, dynamic>?>(
                     future: _dataSiswaFuture,
                     builder: (context, snapshot) {
-                      final totalBakat = snapshot.data?['total_bakat'] ?? 0;
-                      final totalUnggul = snapshot.data?['total_unggul'] ?? 0;
-                      final totalPotensial = snapshot.data?['total_potensial'] ?? 0;
-                      final List<dynamic> bakatList = snapshot.data?['bakat_list'] ?? [];
+                      final totalBakat =
+                          snapshot.data?['total_bakat'] ?? 0;
+
+                      final totalUnggul =
+                          snapshot.data?['total_unggul'] ?? 0;
+
+                      final totalPotensial =
+                          snapshot.data?['total_potensial'] ?? 0;
+
+                      final List<dynamic> bakatList =
+                          snapshot.data?['bakat_list'] ?? [];
 
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          // statistik bakat
+                          // KARTU STATISTIK
                           Row(
                             children: [
                               Expanded(
@@ -282,9 +294,10 @@ class _DashboardSiswaPageState extends State<DashboardSiswaPage> {
 
                           const SizedBox(height: 26),
 
-                          // judul bakat saya
+                          // JUDUL BAKAT SAYA
                           Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            mainAxisAlignment:
+                                MainAxisAlignment.spaceBetween,
                             children: [
                               const Text(
                                 'Bakat Saya',
@@ -296,7 +309,10 @@ class _DashboardSiswaPageState extends State<DashboardSiswaPage> {
                               ),
                               GestureDetector(
                                 onTap: () {
-                                  Navigator.pushNamed(context, '/bakat_saya');
+                                  Navigator.pushNamed(
+                                    context,
+                                    '/bakat_saya',
+                                  );
                                 },
                                 child: const Text(
                                   'Lihat Semua',
@@ -312,11 +328,27 @@ class _DashboardSiswaPageState extends State<DashboardSiswaPage> {
 
                           const SizedBox(height: 12),
 
-                          if (snapshot.connectionState == ConnectionState.waiting)
+                          if (snapshot.connectionState ==
+                              ConnectionState.waiting)
                             const Center(
                               child: Padding(
                                 padding: EdgeInsets.all(20),
-                                child: CircularProgressIndicator(color: purple),
+                                child: CircularProgressIndicator(
+                                  color: purple,
+                                ),
+                              ),
+                            )
+                          else if (snapshot.hasError)
+                            const Center(
+                              child: Padding(
+                                padding: EdgeInsets.all(20),
+                                child: Text(
+                                  'Gagal mengambil data bakat.',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: Colors.grey,
+                                  ),
+                                ),
                               ),
                             )
                           else if (bakatList.isEmpty)
@@ -326,36 +358,68 @@ class _DashboardSiswaPageState extends State<DashboardSiswaPage> {
                               decoration: BoxDecoration(
                                 color: const Color(0xFFF8F9FC),
                                 borderRadius: BorderRadius.circular(14),
-                                border: Border.all(color: Colors.grey.shade200),
+                                border: Border.all(
+                                  color: Colors.grey.shade200,
+                                ),
                               ),
                               child: const Text(
-                                'Belum ada bakat diajukan.\nKlik tombol "Tambah Bakat" di atas.',
+                                'Belum ada bakat diajukan.\n'
+                                'Klik tombol "Tambah Bakat" di atas.',
                                 textAlign: TextAlign.center,
-                                style: TextStyle(fontSize: 11, color: Colors.grey),
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: Colors.grey,
+                                ),
                               ),
                             )
                           else
                             ...bakatList.take(3).map((item) {
-                              final bakat = item['bakat'] as Map<String, dynamic>? ?? {};
-                              final nama = bakat['nama_bakat']?.toString() ?? 'Bakat';
-                              final kategori = bakat['kategori']?.toString() ?? 'Umum';
-                              final status = item['status']?.toString() ?? 'Menunggu';
+                              final bakat =
+                                  item['bakat']
+                                      as Map<String, dynamic>? ??
+                                  {};
 
-                              IconData iconBakat = Icons.star_rounded;
+                              final nama = bakat['nama_bakat']
+                                      ?.toString() ??
+                                  'Bakat';
+
+                              final kategori = bakat['kategori']
+                                      ?.toString() ??
+                                  'Umum';
+
+                              final status = item['status']
+                                      ?.toString() ??
+                                  'Menunggu';
+
+                              IconData iconBakat =
+                                  Icons.star_rounded;
+
                               Color warnaBakat = purple;
-                              if (kategori.toLowerCase().contains('seni')) {
+
+                              if (kategori
+                                  .toLowerCase()
+                                  .contains('seni')) {
                                 iconBakat = Icons.palette_rounded;
-                                warnaBakat = const Color(0xFFFFB74D);
-                              } else if (kategori.toLowerCase().contains('teknologi')) {
+                                warnaBakat =
+                                    const Color(0xFFFFB74D);
+                              } else if (kategori
+                                  .toLowerCase()
+                                  .contains('teknologi')) {
                                 iconBakat = Icons.code_rounded;
-                                warnaBakat = const Color(0xFF3D78D8);
-                              } else if (kategori.toLowerCase().contains('olahraga')) {
-                                iconBakat = Icons.sports_soccer_rounded;
-                                warnaBakat = const Color(0xFF4CAF50);
+                                warnaBakat =
+                                    const Color(0xFF3D78D8);
+                              } else if (kategori
+                                  .toLowerCase()
+                                  .contains('olahraga')) {
+                                iconBakat =
+                                    Icons.sports_soccer_rounded;
+                                warnaBakat =
+                                    const Color(0xFF4CAF50);
                               }
 
                               return Padding(
-                                padding: const EdgeInsets.only(bottom: 10),
+                                padding:
+                                    const EdgeInsets.only(bottom: 10),
                                 child: _buildBakatCard(
                                   iconBakat,
                                   nama,
@@ -374,7 +438,10 @@ class _DashboardSiswaPageState extends State<DashboardSiswaPage> {
             ),
           ),
 
-          // bottom navigation
+          // ==================================================
+          // BOTTOM NAVIGATION BAR
+          // ==================================================
+
           Container(
             height: 58,
             decoration: BoxDecoration(
@@ -390,9 +457,21 @@ class _DashboardSiswaPageState extends State<DashboardSiswaPage> {
               mainAxisAlignment: MainAxisAlignment.spaceAround,
               children: [
                 _navItem(Icons.home_filled, 'Beranda', 0),
-                _navItem(Icons.library_books_outlined, 'Bakat', 1),
-                _navItem(Icons.more_horiz_rounded, 'Detail', 2),
-                _navItem(Icons.person_outline, 'Profil', 3),
+                _navItem(
+                  Icons.library_books_outlined,
+                  'Bakat',
+                  1,
+                ),
+                _navItem(
+                  Icons.history_rounded,
+                  'Riwayat',
+                  2,
+                ),
+                _navItem(
+                  Icons.person_outline,
+                  'Profil',
+                  3,
+                ),
               ],
             ),
           ),
@@ -401,8 +480,16 @@ class _DashboardSiswaPageState extends State<DashboardSiswaPage> {
     );
   }
 
-  // kartu statistik
-  Widget _statCard(IconData icon, String number, String label, Color color) {
+  // ==========================================================
+  // KARTU STATISTIK
+  // ==========================================================
+
+  Widget _statCard(
+    IconData icon,
+    String number,
+    String label,
+    Color color,
+  ) {
     return Container(
       height: 102,
       decoration: BoxDecoration(
@@ -439,7 +526,10 @@ class _DashboardSiswaPageState extends State<DashboardSiswaPage> {
     );
   }
 
-  // kartu bakat saya
+  // ==========================================================
+  // KARTU BAKAT SAYA
+  // ==========================================================
+
   Widget _buildBakatCard(
     IconData icon,
     String nama,
@@ -466,7 +556,11 @@ class _DashboardSiswaPageState extends State<DashboardSiswaPage> {
           CircleAvatar(
             radius: 21,
             backgroundColor: warna.withOpacity(0.15),
-            child: Icon(icon, color: warna, size: 21),
+            child: Icon(
+              icon,
+              color: warna,
+              size: 21,
+            ),
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -497,7 +591,10 @@ class _DashboardSiswaPageState extends State<DashboardSiswaPage> {
           ),
           const SizedBox(width: 4),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
+            padding: const EdgeInsets.symmetric(
+              horizontal: 9,
+              vertical: 7,
+            ),
             decoration: BoxDecoration(
               color: const Color(0xFFFFF0D5),
               borderRadius: BorderRadius.circular(20),
@@ -516,8 +613,15 @@ class _DashboardSiswaPageState extends State<DashboardSiswaPage> {
     );
   }
 
-  // item bottom navigation
-  Widget _navItem(IconData icon, String label, int index) {
+  // ==========================================================
+  // ITEM BOTTOM NAVIGATION
+  // ==========================================================
+
+  Widget _navItem(
+    IconData icon,
+    String label,
+    int index,
+  ) {
     final bool active = _currentIndex == index;
 
     return Expanded(
@@ -539,9 +643,11 @@ class _DashboardSiswaPageState extends State<DashboardSiswaPage> {
               style: TextStyle(
                 fontSize: 9,
                 color: active ? purple : Colors.grey.shade400,
-                fontWeight: active ? FontWeight.w600 : FontWeight.normal,
+                fontWeight: active
+                    ? FontWeight.w600
+                    : FontWeight.normal,
               ),
-            ),
+            ), 
           ],
         ),
       ),

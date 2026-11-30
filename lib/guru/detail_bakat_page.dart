@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -154,7 +153,8 @@ class _DetailBakatGuruPageState
               gambar,
               width: double.infinity,
               height: 165,
-              fit: BoxFit.contain,
+              fit: BoxFit.cover,
+              alignment: Alignment.center,
               errorBuilder: (context, error, stackTrace) {
                 debugPrint('Gagal memuat gambar bakat: $gambar');
                 debugPrint('$error');

@@ -1,9 +1,4 @@
 
-// HALAMAN: PROFIL SISWA
-// Menampilkan identitas diri siswa (nama, kelas, foto profil),
-// informasi akun, serta opsi pengaturan dan logout dari aplikasi.
-
-
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -15,7 +10,7 @@ class ProfilSiswaPage extends StatefulWidget {
 }
 
 class _ProfilSiswaPageState extends State<ProfilSiswaPage> {
-  // Palet warna halaman profil
+  // Palet warna
   static const Color purple = Color(0xFF6C5CFF);
   static const Color lightPurple = Color(0xFFEDEBFF);
   static const Color darkPurple = Color(0xFF29264F);
@@ -24,7 +19,7 @@ class _ProfilSiswaPageState extends State<ProfilSiswaPage> {
   static const Color red = Color(0xFFF28B91);
   static const Color background = Color(0xFFF5F5FA);
 
-  // Penampung data profil siswa dari database
+  // Data profil siswa
   late Future<Map<String, dynamic>?> dataFuture;
 
   @override
@@ -33,8 +28,9 @@ class _ProfilSiswaPageState extends State<ProfilSiswaPage> {
     dataFuture = ambilDataSiswa();
   }
 
-  
-  // 1. QUERY SUPABASE: Ambil detail profil siswa yang login
+  // =====================================
+  // QUERY SUPABASE
+  // =====================================
 
   Future<Map<String, dynamic>?> ambilDataSiswa() async {
     final supabase = Supabase.instance.client;
@@ -42,7 +38,6 @@ class _ProfilSiswaPageState extends State<ProfilSiswaPage> {
 
     if (user == null) return null;
 
-    // Ambil data siswa berdasarkan user_id autentikasi
     final data = await supabase
         .from('siswa')
         .select('id_siswa, nama_siswa, kelas, foto_profil')
@@ -55,7 +50,7 @@ class _ProfilSiswaPageState extends State<ProfilSiswaPage> {
     return data;
   }
 
-  // Mengubah data kosong menjadi tanda strip.
+  // Mengubah data kosong menjadi tanda strip
   String nilai(dynamic value) {
     if (value == null || value.toString().trim().isEmpty) {
       return '-';
@@ -67,14 +62,16 @@ class _ProfilSiswaPageState extends State<ProfilSiswaPage> {
   // FOTO PROFIL SISWA
   // =====================================
 
-  // Menampilkan foto profil dari URL Supabase.
   Widget fotoProfil(String? url) {
     return Container(
       width: 68,
       height: 68,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        border: Border.all(color: Colors.white, width: 3),
+        border: Border.all(
+          color: Colors.white,
+          width: 3,
+        ),
       ),
       child: ClipOval(
         child: url != null && url.trim().isNotEmpty
@@ -84,11 +81,7 @@ class _ProfilSiswaPageState extends State<ProfilSiswaPage> {
                 height: 68,
                 fit: BoxFit.cover,
                 alignment: Alignment.topCenter,
-
-                // Menampilkan foto default jika gambar gagal dimuat.
                 errorBuilder: (_, __, ___) => fotoDefault(),
-
-                // Menampilkan loading ketika foto sedang dimuat.
                 loadingBuilder: (context, child, progress) {
                   if (progress == null) return child;
 
@@ -105,7 +98,6 @@ class _ProfilSiswaPageState extends State<ProfilSiswaPage> {
     );
   }
 
-  // Foto default jika siswa belum memiliki foto profil.
   Widget fotoDefault() {
     return Container(
       color: lightPurple,
@@ -118,11 +110,14 @@ class _ProfilSiswaPageState extends State<ProfilSiswaPage> {
   }
 
   // =====================================
-  // KOMPONEN INFORMASI PRIBADI
+  // INFORMASI PRIBADI
   // =====================================
 
-  // Membuat satu baris informasi berupa ikon, judul, dan isi.
-  Widget infoItem(IconData icon, String title, String value) {
+  Widget infoItem(
+    IconData icon,
+    String title,
+    String value,
+  ) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 11),
       child: Row(
@@ -134,12 +129,15 @@ class _ProfilSiswaPageState extends State<ProfilSiswaPage> {
               color: lightPurple,
               borderRadius: BorderRadius.circular(11),
             ),
-            child: Icon(icon, color: purple, size: 19),
+            child: Icon(
+              icon,
+              color: purple,
+              size: 19,
+            ),
           ),
 
           const SizedBox(width: 12),
 
-          // Expanded memberikan ruang fleksibel untuk teks.
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -171,10 +169,9 @@ class _ProfilSiswaPageState extends State<ProfilSiswaPage> {
   }
 
   // =====================================
-  // KOMPONEN MENU PROFIL
+  // MENU PROFIL
   // =====================================
 
-  // Membuat menu yang dapat ditekan untuk berpindah halaman.
   Widget menuItem(
     IconData icon,
     String title,
@@ -182,12 +179,14 @@ class _ProfilSiswaPageState extends State<ProfilSiswaPage> {
   ) {
     return ListTile(
       dense: true,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-
-      // Ikon menu.
-      leading: Icon(icon, color: purple, size: 20),
-
-      // Judul menu.
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: 12,
+      ),
+      leading: Icon(
+        icon,
+        color: purple,
+        size: 20,
+      ),
       title: Text(
         title,
         style: const TextStyle(
@@ -196,25 +195,20 @@ class _ProfilSiswaPageState extends State<ProfilSiswaPage> {
           fontWeight: FontWeight.w500,
         ),
       ),
-
-      // Ikon panah di sebelah kanan.
       trailing: const Icon(
         Icons.chevron_right,
         color: purple,
         size: 20,
       ),
-
-      // Menjalankan fungsi ketika menu ditekan.
       onTap: onTap,
     );
   }
 
   // =====================================
-  // KONFIRMASI KELUAR DARI AKUN
+  // KONFIRMASI LOGOUT
   // =====================================
 
   Future<void> konfirmasiKeluar() async {
-    // Menampilkan dialog konfirmasi sebelum logout.
     final hasil = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
@@ -224,7 +218,6 @@ class _ProfilSiswaPageState extends State<ProfilSiswaPage> {
           borderRadius: BorderRadius.circular(20),
         ),
 
-        // Judul dialog.
         title: const Text(
           'Konfirmasi Keluar',
           textAlign: TextAlign.center,
@@ -235,7 +228,6 @@ class _ProfilSiswaPageState extends State<ProfilSiswaPage> {
           ),
         ),
 
-        // Isi dialog.
         content: const Text(
           'Apakah Anda yakin ingin keluar dari akun?',
           textAlign: TextAlign.center,
@@ -243,9 +235,10 @@ class _ProfilSiswaPageState extends State<ProfilSiswaPage> {
         ),
 
         actionsAlignment: MainAxisAlignment.center,
-        actionsPadding: const EdgeInsets.fromLTRB(16, 10, 16, 20),
+        actionsPadding: const EdgeInsets.fromLTRB(
+          16, 10, 16, 20,
+        ),
 
-        // Tombol batal dan keluar.
         actions: [
           SizedBox(
             width: 95,
@@ -302,14 +295,12 @@ class _ProfilSiswaPageState extends State<ProfilSiswaPage> {
       ),
     );
 
-    // Jika pengguna memilih keluar, jalankan logout.
     if (hasil == true) {
       try {
         await Supabase.instance.client.auth.signOut();
 
         if (!mounted) return;
 
-        // Mengarahkan pengguna kembali ke halaman login.
         Navigator.pushNamedAndRemoveUntil(
           context,
           '/login',
@@ -318,7 +309,6 @@ class _ProfilSiswaPageState extends State<ProfilSiswaPage> {
       } catch (e) {
         if (!mounted) return;
 
-        // Menampilkan pesan jika logout gagal.
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Gagal keluar: $e'),
@@ -330,10 +320,9 @@ class _ProfilSiswaPageState extends State<ProfilSiswaPage> {
   }
 
   // =====================================
-  // KOMPONEN BOTTOM NAVIGATION
+  // BOTTOM NAVIGATION ITEM
   // =====================================
 
-  // Membuat item navigasi bagian bawah.
   Widget navItem(
     IconData icon,
     String title,
@@ -348,19 +337,21 @@ class _ProfilSiswaPageState extends State<ProfilSiswaPage> {
           children: [
             Icon(
               icon,
-              size: 22,
-              color: active ? purple : Colors.grey.shade600,
+              size: 19,
+              color: active ? purple : Colors.grey.shade400,
             ),
 
-            const SizedBox(height: 4),
+            const SizedBox(height: 3),
 
             Text(
               title,
+              maxLines: 1,
               style: TextStyle(
-                fontSize: 10,
-                color: active ? purple : darkPurple,
-                fontWeight:
-                    active ? FontWeight.bold : FontWeight.normal,
+                fontSize: 9,
+                color: active ? purple : Colors.grey.shade400,
+                fontWeight: active
+                    ? FontWeight.w600
+                    : FontWeight.normal,
               ),
             ),
           ],
@@ -373,7 +364,6 @@ class _ProfilSiswaPageState extends State<ProfilSiswaPage> {
   // REFRESH DATA PROFIL
   // =====================================
 
-  // Mengambil ulang data ketika pengguna melakukan refresh.
   Future<void> refreshData() async {
     final future = ambilDataSiswa();
 
@@ -385,29 +375,95 @@ class _ProfilSiswaPageState extends State<ProfilSiswaPage> {
   }
 
   // =====================================
+  // BOTTOM NAVIGATION
+  // =====================================
+
+  Widget buildBottomNavigation() {
+    return SafeArea(
+      top: false,
+      child: Container(
+        height: 58,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          border: Border(
+            top: BorderSide(
+              color: Colors.grey.shade200,
+              width: 1,
+            ),
+          ),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceAround,
+          children: [
+            navItem(
+              Icons.home_filled,
+              'Beranda',
+              () {
+                Navigator.pushReplacementNamed(
+                  context,
+                  '/dashboard_siswa',
+                );
+              },
+            ),
+
+            navItem(
+              Icons.library_books_outlined,
+              'Bakat',
+              () {
+                Navigator.pushReplacementNamed(
+                  context,
+                  '/daftar_bakat',
+                );
+              },
+            ),
+
+            navItem(
+              Icons.history_rounded,
+              'Riwayat',
+              () {
+                Navigator.pushReplacementNamed(
+                  context,
+                  '/riwayat_bakat',
+                );
+              },
+            ),
+
+            navItem(
+              Icons.person_outline,
+              'Profil',
+              () {},
+              active: true,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // =====================================
   // TAMPILAN UTAMA PROFIL SISWA
   // =====================================
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      // Background memenuhi seluruh layar.
       backgroundColor: background,
 
-      // SafeArea menyesuaikan konten dengan area aman perangkat.
       body: SafeArea(
         child: FutureBuilder<Map<String, dynamic>?>(
           future: dataFuture,
           builder: (context, snapshot) {
-
-            // Tampilan ketika data sedang dimuat.
-            if (snapshot.connectionState == ConnectionState.waiting) {
+            // Loading
+            if (snapshot.connectionState ==
+                ConnectionState.waiting) {
               return const Center(
-                child: CircularProgressIndicator(color: purple),
+                child: CircularProgressIndicator(
+                  color: purple,
+                ),
               );
             }
 
-            // Tampilan ketika pengambilan data mengalami kesalahan.
+            // Error
             if (snapshot.hasError) {
               return Center(
                 child: Padding(
@@ -420,6 +476,7 @@ class _ProfilSiswaPageState extends State<ProfilSiswaPage> {
                         textAlign: TextAlign.center,
                         style: TextStyle(fontSize: 14),
                       ),
+
                       TextButton(
                         onPressed: refreshData,
                         child: const Text('Coba Lagi'),
@@ -430,10 +487,9 @@ class _ProfilSiswaPageState extends State<ProfilSiswaPage> {
               );
             }
 
-            // Mengambil hasil data siswa.
             final siswa = snapshot.data;
 
-            // Tampilan jika data siswa tidak ditemukan.
+            // Data tidak ditemukan
             if (siswa == null) {
               return const Center(
                 child: Text(
@@ -443,29 +499,23 @@ class _ProfilSiswaPageState extends State<ProfilSiswaPage> {
               );
             }
 
-            // Mengambil informasi siswa dari Supabase.
             final nama = nilai(siswa['nama_siswa']);
             final kelas = nilai(siswa['kelas']);
             final foto = siswa['foto_profil']?.toString();
 
-            // RefreshIndicator memungkinkan pengguna menarik layar ke bawah.
             return RefreshIndicator(
               color: purple,
               onRefresh: refreshData,
 
-              // ListView membuat konten bisa di-scroll.
               child: ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
-
-                // Jarak konten dari tepi layar.
                 padding: const EdgeInsets.symmetric(
                   horizontal: 20,
                   vertical: 16,
                 ),
 
                 children: [
-
-                  // HEADER HALAMAN
+                  // HEADER
                   Row(
                     children: [
                       IconButton(
@@ -506,15 +556,14 @@ class _ProfilSiswaPageState extends State<ProfilSiswaPage> {
                     ),
                     child: Row(
                       children: [
-                        // Foto profil siswa.
                         fotoProfil(foto),
 
                         const SizedBox(width: 14),
 
-                        // Informasi nama dan kelas.
                         Expanded(
                           child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                            crossAxisAlignment:
+                                CrossAxisAlignment.start,
                             children: [
                               Text(
                                 nama,
@@ -529,7 +578,6 @@ class _ProfilSiswaPageState extends State<ProfilSiswaPage> {
 
                               const SizedBox(height: 6),
 
-                              // Label kelas siswa.
                               Container(
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 10,
@@ -537,7 +585,8 @@ class _ProfilSiswaPageState extends State<ProfilSiswaPage> {
                                 ),
                                 decoration: BoxDecoration(
                                   color: Colors.white,
-                                  borderRadius: BorderRadius.circular(20),
+                                  borderRadius:
+                                      BorderRadius.circular(20),
                                 ),
                                 child: Text(
                                   kelas,
@@ -554,7 +603,6 @@ class _ProfilSiswaPageState extends State<ProfilSiswaPage> {
 
                         const SizedBox(width: 8),
 
-                        // Ikon dekorasi bintang.
                         const Icon(
                           Icons.star_rounded,
                           color: yellow,
@@ -566,7 +614,7 @@ class _ProfilSiswaPageState extends State<ProfilSiswaPage> {
 
                   const SizedBox(height: 24),
 
-                  // JUDUL INFORMASI PRIBADI
+                  // INFORMASI PRIBADI
                   const Text(
                     'Informasi Pribadi',
                     style: TextStyle(
@@ -578,7 +626,6 @@ class _ProfilSiswaPageState extends State<ProfilSiswaPage> {
 
                   const SizedBox(height: 12),
 
-                  // KARTU INFORMASI PRIBADI
                   Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 14,
@@ -590,7 +637,6 @@ class _ProfilSiswaPageState extends State<ProfilSiswaPage> {
                     ),
                     child: Column(
                       children: [
-                        // Informasi nama lengkap.
                         infoItem(
                           Icons.person_outline,
                           'Nama Lengkap',
@@ -599,7 +645,6 @@ class _ProfilSiswaPageState extends State<ProfilSiswaPage> {
 
                         const Divider(height: 1),
 
-                        // Informasi kelas.
                         infoItem(
                           Icons.school_outlined,
                           'Kelas',
@@ -608,12 +653,12 @@ class _ProfilSiswaPageState extends State<ProfilSiswaPage> {
 
                         const Divider(height: 1),
 
-                        // Informasi email akun.
                         infoItem(
                           Icons.email_outlined,
                           'Email Akun',
                           nilai(
-                            Supabase.instance.client.auth.currentUser?.email,
+                            Supabase.instance.client.auth.currentUser
+                                ?.email,
                           ),
                         ),
                       ],
@@ -622,7 +667,7 @@ class _ProfilSiswaPageState extends State<ProfilSiswaPage> {
 
                   const SizedBox(height: 24),
 
-                  // JUDUL PENGATURAN PROFIL
+                  // PENGATURAN PROFIL
                   const Text(
                     'Pengaturan Profil',
                     style: TextStyle(
@@ -634,7 +679,6 @@ class _ProfilSiswaPageState extends State<ProfilSiswaPage> {
 
                   const SizedBox(height: 12),
 
-                  // KARTU MENU PENGATURAN
                   Container(
                     decoration: BoxDecoration(
                       color: Colors.white,
@@ -642,7 +686,6 @@ class _ProfilSiswaPageState extends State<ProfilSiswaPage> {
                     ),
                     child: Column(
                       children: [
-                        // Menu menuju halaman daftar bakat.
                         menuItem(
                           Icons.auto_awesome_outlined,
                           'Bakat Saya',
@@ -654,9 +697,11 @@ class _ProfilSiswaPageState extends State<ProfilSiswaPage> {
                           },
                         ),
 
-                        const Divider(height: 1, indent: 45),
+                        const Divider(
+                          height: 1,
+                          indent: 45,
+                        ),
 
-                        // Menu menuju halaman detail jadwal.
                         menuItem(
                           Icons.calendar_month_outlined,
                           'Detail Jadwal',
@@ -673,13 +718,16 @@ class _ProfilSiswaPageState extends State<ProfilSiswaPage> {
 
                   const SizedBox(height: 24),
 
-                  // TOMBOL KELUAR AKUN
+                  // LOGOUT
                   SizedBox(
                     width: double.infinity,
                     height: 46,
                     child: ElevatedButton.icon(
                       onPressed: konfirmasiKeluar,
-                      icon: const Icon(Icons.logout, size: 18),
+                      icon: const Icon(
+                        Icons.logout,
+                        size: 18,
+                      ),
                       label: const Text(
                         'Keluar dari Akun',
                         style: TextStyle(
@@ -698,7 +746,6 @@ class _ProfilSiswaPageState extends State<ProfilSiswaPage> {
                     ),
                   ),
 
-                  // Jarak tambahan di bawah konten.
                   const SizedBox(height: 16),
                 ],
               ),
@@ -707,63 +754,8 @@ class _ProfilSiswaPageState extends State<ProfilSiswaPage> {
         ),
       ),
 
-      // BOTTOM NAVIGATION
-      bottomNavigationBar: SafeArea(
-        top: false,
-        child: Container(
-          width: double.infinity,
-          height: 62,
-          color: Colors.white,
-          child: Row(
-            children: [
-
-              // Navigasi ke dashboard siswa.
-              navItem(
-                Icons.home_outlined,
-                'Beranda',
-                () {
-                  Navigator.pushReplacementNamed(
-                    context,
-                    '/dashboard_siswa',
-                  );
-                },
-              ),
-
-              // Navigasi ke daftar bakat.
-              navItem(
-                Icons.library_books_outlined,
-                'Bakat',
-                () {
-                  Navigator.pushReplacementNamed(
-                    context,
-                    '/daftar_bakat',
-                  );
-                },
-              ),
-
-              // Navigasi ke detail jadwal.
-              navItem(
-                Icons.calendar_month_outlined,
-                'Detail',
-                () {
-                  Navigator.pushNamed(
-                    context,
-                    '/detail_jadwal_siswa',
-                  );
-                },
-              ),
-
-              // Halaman profil sedang aktif.
-              navItem(
-                Icons.person,
-                'Profil',
-                () {},
-                active: true,
-              ),
-            ],
-          ),
-        ),
-      ),
+      // NAVBAR SAMA DENGAN DASHBOARD SISWA
+      bottomNavigationBar: buildBottomNavigation(),
     );
   }
 }

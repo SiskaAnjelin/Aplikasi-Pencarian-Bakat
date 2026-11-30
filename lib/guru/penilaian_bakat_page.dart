@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -595,6 +594,8 @@ class _FormPenilaianPageState extends State<FormPenilaianPage> {
   static const Color lightPurple = Color(0xFFEDEBFF);
   static const Color background = Color(0xFFF8F9FC);
 
+  final supabase = Supabase.instance.client;
+
   final TextEditingController catatanController =
       TextEditingController();
 
@@ -602,7 +603,7 @@ class _FormPenilaianPageState extends State<FormPenilaianPage> {
   double teknik = 82;
   double detail = 90;
 
-  bool sudahDisimpan = false;
+  bool sedangMenyimpan = false;
 
   @override
   void dispose() {
@@ -661,18 +662,68 @@ class _FormPenilaianPageState extends State<FormPenilaianPage> {
   // SIMPAN PENILAIAN
   // ======================================================
 
-  void simpanPenilaian() {
-    // Penyimpanan permanen belum diaktifkan karena
-    // struktur tabel penilaian Supabase belum diketahui.
+  // ======================================================
+  // SIMPAN PENILAIAN KE SUPABASE
+  // ======================================================
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(
-          'Form penilaian sudah siap. Hubungkan tabel penilaian Supabase untuk menyimpan data.',
-        ),
-        duration: Duration(seconds: 3),
-      ),
-    );
+  Future<void> simpanPenilaian() async {
+    if (sedangMenyimpan) return;
+
+    final data = widget.dataPengajuan;
+    final idSiswa = data['id_siswa']?.toString();
+    final idBakat = data['id_bakat']?.toString();
+    final user = supabase.auth.currentUser;
+
+    // Pastikan data relasi dan sesi login tersedia.
+    if (idSiswa == null || idSiswa.isEmpty ||
+        idBakat == null || idBakat.isEmpty || user == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Data siswa, bakat, atau sesi login tidak ditemukan.')),
+      );
+      return;
+    }
+
+    setState(() => sedangMenyimpan = true);
+
+    try {
+      // Asumsi id_guru pada tabel guru sama dengan UUID Auth pengguna yang login.
+      final hasilGuru = await supabase
+          .from('guru')
+          .select('id_guru')
+          .eq('id_guru', user.id)
+          .maybeSingle();
+
+      final idGuru = hasilGuru?['id_guru']?.toString();
+      if (idGuru == null || idGuru.isEmpty) {
+        throw Exception('Data guru untuk akun yang login tidak ditemukan.');
+      }
+
+      // Masukkan tiga nilai aspek dan catatan ke tabel penilaian.
+      await supabase.from('penilaian').insert({
+        'id_siswa': idSiswa,
+        'id_guru': idGuru,
+        'id_bakat': idBakat,
+        'komposisi_tata_letak': komposisi.round(),
+        'teknik': teknik.round(),
+        'detail_kerapian': detail.round(),
+        'catatan_guru': catatanController.text.trim().isEmpty
+            ? null
+            : catatanController.text.trim(),
+      });
+
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Penilaian berhasil disimpan!')),
+      );
+      Navigator.pop(context, true);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Gagal menyimpan penilaian: $e')),
+      );
+    } finally {
+      if (mounted) setState(() => sedangMenyimpan = false);
+    }
   }
 
   // ======================================================
@@ -872,7 +923,7 @@ class _FormPenilaianPageState extends State<FormPenilaianPage> {
                 width: double.infinity,
                 height: 48,
                 child: ElevatedButton(
-                  onPressed: simpanPenilaian,
+                  onPressed: sedangMenyimpan ? null : simpanPenilaian,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: purple,
                     foregroundColor: Colors.white,
@@ -881,13 +932,22 @@ class _FormPenilaianPageState extends State<FormPenilaianPage> {
                       borderRadius: BorderRadius.circular(13),
                     ),
                   ),
-                  child: const Text(
-                    'Simpan Penilaian',
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
+                  child: sedangMenyimpan
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Text(
+                          'Simpan Penilaian',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
                 ),
               ),
             ],

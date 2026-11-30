@@ -115,7 +115,7 @@ class _KelolaSiswaPageState extends State<KelolaSiswaPage> {
     if (konfirmasi != true) return;
 
     try {
-      // 1. Bersihkan / lepaskan relasi di tabel jadwal_kegiatan terlebih dahulu
+      // 1. Bersihkan / lepaskan relasi di tabel jadwal_kegiatan
       try {
         await supabase
             .from('jadwal_kegiatan')
@@ -130,7 +130,7 @@ class _KelolaSiswaPageState extends State<KelolaSiswaPage> {
         } catch (_) {}
       }
 
-      // 2. Hapus data pengajuan bakat milik siswa ini jika ada
+      // 2. Hapus data pengajuan bakat milik siswa
       try {
         await supabase
             .from('pengajuan_bakat')
@@ -408,6 +408,7 @@ class _KelolaSiswaPageState extends State<KelolaSiswaPage> {
 
   // ==========================================
   // CARD DATA SISWA
+  // MENAMPILKAN FOTO, NAMA, DAN KELAS
   // ==========================================
 
   Widget _cardSiswa(Map<String, dynamic> item) {
@@ -416,8 +417,6 @@ class _KelolaSiswaPageState extends State<KelolaSiswaPage> {
     ).toString();
 
     final kelas = (item['kelas'] ?? '-').toString();
-    final nis = (item['nis'] ?? '-').toString();
-    final email = (item['email'] ?? '-').toString();
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
@@ -434,48 +433,39 @@ class _KelolaSiswaPageState extends State<KelolaSiswaPage> {
         ],
       ),
 
-      // LayoutBuilder menyesuaikan isi card dengan lebar layar
+      // LayoutBuilder menyesuaikan card dengan lebar layar
       child: LayoutBuilder(
         builder: (context, constraints) {
           final isNarrow = constraints.maxWidth < 380;
 
           return Row(
             children: [
+              // Foto profil siswa
               fotoProfil(item, nama),
               const SizedBox(width: 12),
 
-              // Informasi siswa
+              // Informasi siswa: nama dan kelas saja
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       nama,
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: 14,
                       ),
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 5),
                     Text(
-                      'Kelas: $kelas | NIS: $nis',
+                      'Kelas: $kelas',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 11,
                         color: Colors.grey.shade600,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      email,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 10,
-                        color: Colors.grey.shade500,
                       ),
                     ),
                   ],
@@ -710,8 +700,7 @@ class _KelolaSiswaPageState extends State<KelolaSiswaPage> {
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
-            // Lebar konten dibatasi agar nyaman di tablet dan desktop,
-            // tetapi tetap mengikuti layar HP.
+            // Lebar konten menyesuaikan layar
             final horizontalPadding =
                 constraints.maxWidth < 400 ? 12.0 : 20.0;
 
@@ -749,6 +738,7 @@ class _KelolaSiswaPageState extends State<KelolaSiswaPage> {
                             List<Map<String, dynamic>>>(
                           future: _futureSiswa,
                           builder: (context, snapshot) {
+                            // Loading
                             if (snapshot.connectionState ==
                                 ConnectionState.waiting) {
                               return const Center(
@@ -758,6 +748,7 @@ class _KelolaSiswaPageState extends State<KelolaSiswaPage> {
                               );
                             }
 
+                            // Error
                             if (snapshot.hasError) {
                               return Center(
                                 child: Text(
