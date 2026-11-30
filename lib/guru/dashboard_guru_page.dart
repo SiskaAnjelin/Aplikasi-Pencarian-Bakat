@@ -2,10 +2,6 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-// ------------------------------------------------------------------
-// HALAMAN: DASHBOARD GURU (JURI BAKAT)
-// ------------------------------------------------------------------
-
 class DashboardGuruPage extends StatefulWidget {
   const DashboardGuruPage({super.key});
 
@@ -31,9 +27,9 @@ class _DashboardGuruPageState extends State<DashboardGuruPage> {
     _dashboardFuture = _ambilDataDashboard();
   }
 
-  // ------------------------------------------------------------------
+  // ---------------------------------------------------------------
   // 1. AMBIL NAMA GURU
-  // ------------------------------------------------------------------
+  // ---------------------------------------------------------------
 
   Future<String> _ambilNamaGuru() async {
     final supabase = Supabase.instance.client;
@@ -55,9 +51,9 @@ class _DashboardGuruPageState extends State<DashboardGuruPage> {
     }
   }
 
-  // ------------------------------------------------------------------
+  // ---------------------------------------------------------------
   // 2. AMBIL DATA DASHBOARD
-  // ------------------------------------------------------------------
+  // ---------------------------------------------------------------
 
   Future<Map<String, dynamic>> _ambilDataDashboard() async {
     final supabase = Supabase.instance.client;
@@ -80,7 +76,6 @@ class _DashboardGuruPageState extends State<DashboardGuruPage> {
           .select('id_siswa, id_bakat, tanggal_pengajuan')
           .order('tanggal_pengajuan', ascending: false);
 
-      // Map siswa.
       final Map<String, Map<String, dynamic>> siswaMap = {};
 
       for (final siswa in dataSiswa) {
@@ -88,7 +83,6 @@ class _DashboardGuruPageState extends State<DashboardGuruPage> {
             Map<String, dynamic>.from(siswa);
       }
 
-      // Map bakat.
       final Map<String, Map<String, dynamic>> bakatMap = {};
 
       for (final bakat in dataBakat) {
@@ -96,7 +90,6 @@ class _DashboardGuruPageState extends State<DashboardGuruPage> {
             Map<String, dynamic>.from(bakat);
       }
 
-      // Gabungkan pengajuan, siswa, dan bakat.
       final List<Map<String, dynamic>> potensiTerbaru = [];
 
       for (final pengajuan in dataPengajuan) {
@@ -107,17 +100,11 @@ class _DashboardGuruPageState extends State<DashboardGuruPage> {
         final bakat = bakatMap[idBakat];
 
         if (siswa != null && bakat != null) {
-          final foto = siswa['foto_profil']?.toString().trim();
-
-          debugPrint(
-            'Foto ${siswa['nama_siswa']}: $foto',
-          );
-
           potensiTerbaru.add({
             'id_siswa': siswa['id_siswa'],
             'nama_siswa': siswa['nama_siswa'] ?? '-',
             'kelas': siswa['kelas'] ?? '-',
-            'foto_profil': foto,
+            'foto_profil': siswa['foto_profil'],
             'nama_bakat': bakat['nama_bakat'] ?? '-',
           });
         }
@@ -137,9 +124,9 @@ class _DashboardGuruPageState extends State<DashboardGuruPage> {
     }
   }
 
-  // ------------------------------------------------------------------
+  // ---------------------------------------------------------------
   // 3. REFRESH
-  // ------------------------------------------------------------------
+  // ---------------------------------------------------------------
 
   Future<void> _refreshDashboard() async {
     final namaFuture = _ambilNamaGuru();
@@ -162,9 +149,9 @@ class _DashboardGuruPageState extends State<DashboardGuruPage> {
     }
   }
 
-  // ------------------------------------------------------------------
+  // ---------------------------------------------------------------
   // 4. NAVIGASI
-  // ------------------------------------------------------------------
+  // ---------------------------------------------------------------
 
   void _onNavTap(int index) {
     if (index == _currentIndex) return;
@@ -191,9 +178,9 @@ class _DashboardGuruPageState extends State<DashboardGuruPage> {
     }
   }
 
-  // ------------------------------------------------------------------
+  // ---------------------------------------------------------------
   // 5. HEADER
-  // ------------------------------------------------------------------
+  // ---------------------------------------------------------------
 
   Widget _buildHeader() {
     return Row(
@@ -222,9 +209,9 @@ class _DashboardGuruPageState extends State<DashboardGuruPage> {
     );
   }
 
-  // ------------------------------------------------------------------
+  // ---------------------------------------------------------------
   // 6. SAPAAN GURU
-  // ------------------------------------------------------------------
+  // ---------------------------------------------------------------
 
   Widget _buildWelcome() {
     return Column(
@@ -267,9 +254,9 @@ class _DashboardGuruPageState extends State<DashboardGuruPage> {
     );
   }
 
-  // ------------------------------------------------------------------
+  // ---------------------------------------------------------------
   // 7. KARTU STATISTIK
-  // ------------------------------------------------------------------
+  // ---------------------------------------------------------------
 
   Widget _statCard(
     IconData icon,
@@ -321,9 +308,9 @@ class _DashboardGuruPageState extends State<DashboardGuruPage> {
     );
   }
 
-  // ------------------------------------------------------------------
+  // ---------------------------------------------------------------
   // 8. STATISTIK
-  // ------------------------------------------------------------------
+  // ---------------------------------------------------------------
 
   Widget _buildStatistics(
     int totalSiswa,
@@ -362,9 +349,9 @@ class _DashboardGuruPageState extends State<DashboardGuruPage> {
     );
   }
 
-  // ------------------------------------------------------------------
+  // ---------------------------------------------------------------
   // 9. JUDUL POTENSI
-  // ------------------------------------------------------------------
+  // ---------------------------------------------------------------
 
   Widget _buildSectionTitle() {
     return const Text(
@@ -377,9 +364,9 @@ class _DashboardGuruPageState extends State<DashboardGuruPage> {
     );
   }
 
-  // ------------------------------------------------------------------
+  // ---------------------------------------------------------------
   // 10. EMPTY STATE
-  // ------------------------------------------------------------------
+  // ---------------------------------------------------------------
 
   Widget _buildEmptyPotensi() {
     return Container(
@@ -410,100 +397,102 @@ class _DashboardGuruPageState extends State<DashboardGuruPage> {
     );
   }
 
-  // ------------------------------------------------------------------
-  // 11. AVATAR FALLBACK
-  // ------------------------------------------------------------------
+  // ---------------------------------------------------------------
+  // 11. FOTO DEFAULT
+  // ---------------------------------------------------------------
 
   Widget _buildAvatarFallback(
     String initial,
     Color avatarColor,
   ) {
     return Container(
-      width: 48,
-      height: 48,
-      decoration: BoxDecoration(
-        color: avatarColor,
-        shape: BoxShape.circle,
-      ),
+      color: const Color(0xFFEDEBFF),
       alignment: Alignment.center,
       child: Text(
         initial,
         style: const TextStyle(
           color: darkPurple,
-          fontSize: 17,
+          fontSize: 22,
           fontWeight: FontWeight.bold,
         ),
       ),
     );
   }
 
-  // ------------------------------------------------------------------
+  // ---------------------------------------------------------------
   // 12. FOTO PROFIL SISWA
-  // ------------------------------------------------------------------
+  // Ukuran 68 HP dan 76 layar lebar.
+  // ---------------------------------------------------------------
 
   Widget _buildStudentPhoto(
     String initial,
     String? fotoProfil,
-    Color avatarColor,
-  ) {
+    Color avatarColor, {
+    required double size,
+  }) {
     final String? url = fotoProfil?.trim();
 
-    if (url == null || url.isEmpty) {
-      return _buildAvatarFallback(initial, avatarColor);
-    }
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(
+          color: Colors.white,
+          width: 3,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.06),
+            blurRadius: 5,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: ClipOval(
+        child: url != null && url.isNotEmpty
+            ? Image.network(
+                url,
+                key: ValueKey(url),
+                width: size,
+                height: size,
+                fit: BoxFit.cover,
+                alignment: Alignment.topCenter,
+                gaplessPlayback: true,
+                loadingBuilder: (context, child, progress) {
+                  if (progress == null) return child;
 
-    final uri = Uri.tryParse(url);
+                  return Container(
+                    color: const Color(0xFFF5F3FF),
+                    alignment: Alignment.center,
+                    child: const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: purple,
+                      ),
+                    ),
+                  );
+                },
+                errorBuilder: (context, error, stackTrace) {
+                  debugPrint('Gagal memuat foto: $url');
+                  debugPrint('Error foto: $error');
 
-    if (uri == null ||
-        !uri.hasScheme ||
-        (uri.scheme != 'https' && uri.scheme != 'http')) {
-      debugPrint('URL foto tidak valid: $url');
-      return _buildAvatarFallback(initial, avatarColor);
-    }
-
-    return ClipOval(
-      child: Image.network(
-        url,
-        key: ValueKey(url),
-        width: 48,
-        height: 48,
-        fit: BoxFit.cover,
-        alignment: Alignment.center,
-        gaplessPlayback: true,
-        loadingBuilder: (context, child, progress) {
-          if (progress == null) return child;
-
-          return Container(
-            width: 48,
-            height: 48,
-            color: const Color(0xFFF5F3FF),
-            alignment: Alignment.center,
-            child: const SizedBox(
-              width: 19,
-              height: 19,
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                color: purple,
-              ),
-            ),
-          );
-        },
-        errorBuilder: (context, error, stackTrace) {
-          debugPrint('Gagal memuat foto siswa: $url');
-          debugPrint('Penyebab error foto: $error');
-
-          return _buildAvatarFallback(
-            initial,
-            avatarColor,
-          );
-        },
+                  return _buildAvatarFallback(
+                    initial,
+                    avatarColor,
+                  );
+                },
+              )
+            : _buildAvatarFallback(initial, avatarColor),
       ),
     );
   }
 
-  // ------------------------------------------------------------------
+  // ---------------------------------------------------------------
   // 13. KARTU POTENSI SISWA
-  // ------------------------------------------------------------------
+  // ---------------------------------------------------------------
 
   Widget _studentCard(
     String initial,
@@ -511,8 +500,9 @@ class _DashboardGuruPageState extends State<DashboardGuruPage> {
     String kelas,
     String talent,
     Color avatarColor,
-    String? fotoProfil,
-  ) {
+    String? fotoProfil, {
+    required double fotoSize,
+  }) {
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.symmetric(
@@ -532,29 +522,20 @@ class _DashboardGuruPageState extends State<DashboardGuruPage> {
       ),
       child: Row(
         children: [
-          Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              color: avatarColor,
-              shape: BoxShape.circle,
-            ),
-            child: _buildStudentPhoto(
-              initial,
-              fotoProfil,
-              avatarColor,
-            ),
+          _buildStudentPhoto(
+            initial,
+            fotoProfil,
+            avatarColor,
+            size: fotoSize,
           ),
-
           const SizedBox(width: 12),
-
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   name,
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontSize: 13,
@@ -575,9 +556,7 @@ class _DashboardGuruPageState extends State<DashboardGuruPage> {
               ],
             ),
           ),
-
           const SizedBox(width: 8),
-
           Flexible(
             child: Container(
               padding: const EdgeInsets.symmetric(
@@ -606,13 +585,14 @@ class _DashboardGuruPageState extends State<DashboardGuruPage> {
     );
   }
 
-  // ------------------------------------------------------------------
+  // ---------------------------------------------------------------
   // 14. DAFTAR POTENSI TERBARU
-  // ------------------------------------------------------------------
+  // ---------------------------------------------------------------
 
   Widget _buildPotensiList(
-    List<Map<String, dynamic>> potensi,
-  ) {
+    List<Map<String, dynamic>> potensi, {
+    required double fotoSize,
+  }) {
     if (potensi.isEmpty) {
       return _buildEmptyPotensi();
     }
@@ -631,9 +611,7 @@ class _DashboardGuruPageState extends State<DashboardGuruPage> {
         final nama = (siswa['nama_siswa'] ?? '-').toString();
         final kelas = (siswa['kelas'] ?? '-').toString();
         final bakat = (siswa['nama_bakat'] ?? '-').toString();
-
-        final fotoProfil =
-            siswa['foto_profil']?.toString();
+        final fotoProfil = siswa['foto_profil']?.toString();
 
         final initial = nama.trim().isNotEmpty
             ? nama.trim()[0].toUpperCase()
@@ -646,14 +624,15 @@ class _DashboardGuruPageState extends State<DashboardGuruPage> {
           bakat,
           warnaAvatar[index % warnaAvatar.length],
           fotoProfil,
+          fotoSize: fotoSize,
         );
       }).toList(),
     );
   }
 
-  // ------------------------------------------------------------------
+  // ---------------------------------------------------------------
   // 15. ERROR STATE
-  // ------------------------------------------------------------------
+  // ---------------------------------------------------------------
 
   Widget _buildErrorState(Object error) {
     return Center(
@@ -701,9 +680,9 @@ class _DashboardGuruPageState extends State<DashboardGuruPage> {
     );
   }
 
-  // ------------------------------------------------------------------
+  // ---------------------------------------------------------------
   // 16. KONTEN DASHBOARD
-  // ------------------------------------------------------------------
+  // ---------------------------------------------------------------
 
   Widget _buildDashboardContent(
     Map<String, dynamic> data,
@@ -717,42 +696,52 @@ class _DashboardGuruPageState extends State<DashboardGuruPage> {
       data['potensiTerbaru'] ?? [],
     );
 
-    return RefreshIndicator(
-      color: purple,
-      onRefresh: _refreshDashboard,
-      child: SingleChildScrollView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(18, 20, 18, 24),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 900),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _buildHeader(),
-                const SizedBox(height: 18),
-                _buildWelcome(),
-                const SizedBox(height: 24),
-                _buildStatistics(
-                  totalSiswa,
-                  totalBakat,
-                  totalKegiatan,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final double fotoSize =
+            constraints.maxWidth > 700 ? 76 : 68;
+
+        return RefreshIndicator(
+          color: purple,
+          onRefresh: _refreshDashboard,
+          child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(18, 20, 18, 24),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 900),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _buildHeader(),
+                    const SizedBox(height: 18),
+                    _buildWelcome(),
+                    const SizedBox(height: 24),
+                    _buildStatistics(
+                      totalSiswa,
+                      totalBakat,
+                      totalKegiatan,
+                    ),
+                    const SizedBox(height: 28),
+                    _buildSectionTitle(),
+                    const SizedBox(height: 14),
+                    _buildPotensiList(
+                      potensi,
+                      fotoSize: fotoSize,
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 28),
-                _buildSectionTitle(),
-                const SizedBox(height: 14),
-                _buildPotensiList(potensi),
-              ],
+              ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 
-  // ------------------------------------------------------------------
+  // ---------------------------------------------------------------
   // 17. BOTTOM NAVIGATION
-  // ------------------------------------------------------------------
+  // ---------------------------------------------------------------
 
   Widget _buildBottomNavigation() {
     return Container(
@@ -786,9 +775,9 @@ class _DashboardGuruPageState extends State<DashboardGuruPage> {
     );
   }
 
-  // ------------------------------------------------------------------
+  // ---------------------------------------------------------------
   // 18. ITEM NAVIGASI
-  // ------------------------------------------------------------------
+  // ---------------------------------------------------------------
 
   Widget _navItem(
     IconData icon,
@@ -835,9 +824,9 @@ class _DashboardGuruPageState extends State<DashboardGuruPage> {
     );
   }
 
-  // ------------------------------------------------------------------
+  // ---------------------------------------------------------------
   // 19. BUILD UTAMA
-  // ------------------------------------------------------------------
+  // ---------------------------------------------------------------
 
   @override
   Widget build(BuildContext context) {

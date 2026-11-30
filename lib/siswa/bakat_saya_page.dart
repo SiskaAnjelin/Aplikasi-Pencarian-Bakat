@@ -17,7 +17,7 @@ class _BakatSayaPageState extends State<BakatSayaPage> {
 
   late Future<List<Map<String, dynamic>>> _bakatFuture;
 
-  // Warna tema.
+  // Warna tema Niskala.
   static const Color purple = Color(0xFF6C63FF);
   static const Color dark = Color(0xFF1A1A2E);
   static const Color background = Color(0xFFF8F9FC);
@@ -38,7 +38,7 @@ class _BakatSayaPageState extends State<BakatSayaPage> {
     if (user == null) return [];
 
     try {
-      // Cari ID siswa yang sedang login.
+      // Mencari ID siswa yang sedang login.
       final siswa = await supabase
           .from('siswa')
           .select('id_siswa')
@@ -47,7 +47,7 @@ class _BakatSayaPageState extends State<BakatSayaPage> {
 
       if (siswa == null) return [];
 
-      // Ambil riwayat pengajuan beserta informasi bakat.
+      // Mengambil riwayat pengajuan beserta informasi bakat.
       final dataPengajuan = await supabase
           .from('pengajuan_bakat')
           .select(
@@ -88,7 +88,7 @@ class _BakatSayaPageState extends State<BakatSayaPage> {
   }
 
   // ------------------------------------------------------------------
-  // 2. PEMETAAN GAMBAR BAKAT
+  // 2. PEMETAAN FOTO BAKAT DARI ASSETS
   // ------------------------------------------------------------------
 
   String _getGambar(String nama) {
@@ -149,13 +149,10 @@ class _BakatSayaPageState extends State<BakatSayaPage> {
   }
 
   // ------------------------------------------------------------------
-  // 5. WIDGET GAMBAR BAKAT
+  // 5. WIDGET FOTO BAKAT
   // ------------------------------------------------------------------
 
-  Widget _buildGambarBakat(
-    String gambar,
-    String kategori,
-  ) {
+  Widget _buildGambarBakat(String gambar) {
     return Container(
       width: 58,
       height: 58,
@@ -170,14 +167,15 @@ class _BakatSayaPageState extends State<BakatSayaPage> {
           height: 58,
           fit: BoxFit.cover,
           errorBuilder: (context, error, stackTrace) {
-            debugPrint('Gambar tidak ditemukan: $gambar');
-
-            return Icon(
-              kategori.toLowerCase().contains('seni')
-                  ? Icons.palette_rounded
-                  : Icons.school_rounded,
-              color: purple,
-              size: 27,
+            // Jika foto utama gagal, gunakan foto default.
+            return Image.asset(
+              'assets/images/menggambar.jpg',
+              width: 58,
+              height: 58,
+              fit: BoxFit.cover,
+              errorBuilder: (context, error, stackTrace) {
+                return const SizedBox.expand();
+              },
             );
           },
         ),
@@ -427,10 +425,13 @@ class _BakatSayaPageState extends State<BakatSayaPage> {
 
   Widget _buildCardBakat(Map<String, dynamic> bakat) {
     final String nama = (bakat['nama'] ?? 'Bakat').toString();
+
     final String kategori =
         (bakat['kategori'] ?? 'Umum').toString();
+
     final String status =
         (bakat['status'] ?? 'Menunggu').toString();
+
     final String gambar =
         (bakat['gambar'] ?? _getGambar(nama)).toString();
 
@@ -466,11 +467,8 @@ class _BakatSayaPageState extends State<BakatSayaPage> {
       ),
       child: Row(
         children: [
-          // GAMBAR BAKAT.
-          _buildGambarBakat(
-            gambar,
-            kategori,
-          ),
+          // FOTO BAKAT DARI ASSETS.
+          _buildGambarBakat(gambar),
 
           const SizedBox(width: 12),
 

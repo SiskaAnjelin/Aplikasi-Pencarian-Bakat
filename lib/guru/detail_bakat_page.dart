@@ -17,7 +17,7 @@ class DetailBakatGuruPage extends StatefulWidget {
 
 class _DetailBakatGuruPageState
     extends State<DetailBakatGuruPage> {
-  // Palet warna antarmuka guru
+  // PALET WARNA
   static const Color purple = Color(0xFF6C5CFF);
   static const Color darkPurple = Color(0xFF202044);
   static const Color lightPurple = Color(0xFFEDEBFF);
@@ -36,7 +36,7 @@ class _DetailBakatGuruPageState
     detailFuture = loadDetail();
   }
 
-  // Mengambil ID siswa dari argumen navigasi
+  // MENGAMBIL ID SISWA DARI ARGUMEN NAVIGASI
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -64,40 +64,65 @@ class _DetailBakatGuruPageState
   // PEMETAAN FOTO BAKAT LOKAL
   // ==========================================
 
-  String? getGambarBakat(String namaBakat) {
-    final nama = namaBakat
+  String _normalisasiNamaBakat(String nama) {
+    return nama
         .toLowerCase()
         .trim()
-        .replaceAll('_', ' ')
-        .replaceAll('-', ' ');
+        .replaceAll('_', '')
+        .replaceAll('-', '')
+        .replaceAll(' ', '')
+        .replaceAll('.', '');
+  }
 
-    const gambarBakat = {
-      'bahasa mandarin':
-          'assets/images/bahasa_mandarin.jpeg',
+  String? getGambarBakat(String namaBakat) {
+    final nama = _normalisasiNamaBakat(namaBakat);
+
+    const Map<String, String> gambarBakat = {
+      'bahasamandarin':
+          'assets/images/bahasa mandarin.jpeg',
+
       'biologi':
           'assets/images/biologi.jpeg',
+
       'coding':
           'assets/images/coding.jpg',
+
+      'pengembangan web':
+          'assets/images/pemngembangan web.jpg',
+
+      'pemrograman':
+          'assets/images/coding.jpg',
+
       'dance':
           'assets/images/dance.jpeg',
-      'desain grafis':
-          'assets/images/desain_grafis.jpeg',
+
+      'desaingrafis':
+          'assets/images/desain grafis.jpeg',
+
       'fotografi':
           'assets/images/fotografi.jpeg',
-      'karya ilmiah':
-          'assets/images/karya_ilmiah.jpeg',
+
+      'karyailmiah':
+          'assets/images/karya ilmiah.jpeg',
+
       'kimia':
           'assets/images/kimia.jpeg',
+
       'matematika':
           'assets/images/matematika.jpg',
+
       'menari':
           'assets/images/menari.jpeg',
+
       'menggambar':
           'assets/images/menggambar.jpg',
+
       'menyanyi':
-          'assets/images/menyanyi.jpeg',
+          'assets/images/menyanyi.jpg',
+
       'sains':
           'assets/images/sains.jpeg',
+
       'teater':
           'assets/images/teater.jpeg',
     };
@@ -131,6 +156,9 @@ class _DetailBakatGuruPageState
               height: 165,
               fit: BoxFit.contain,
               errorBuilder: (context, error, stackTrace) {
+                debugPrint('Gagal memuat gambar bakat: $gambar');
+                debugPrint('$error');
+
                 return const Center(
                   child: Icon(
                     Icons.image_not_supported_outlined,
@@ -223,9 +251,7 @@ class _DetailBakatGuruPageState
       );
     }
 
-    // ======================================
     // 1. DATA GURU
-    // ======================================
 
     var dataGuru = await supabase
         .from('guru')
@@ -265,9 +291,7 @@ class _DetailBakatGuruPageState
 
     final kategoriGuru = getKategoriGuru(bidangGuru);
 
-    // ======================================
     // 2. DATA SISWA
-    // ======================================
 
     final dataSiswa = await supabase
         .from('siswa')
@@ -284,9 +308,7 @@ class _DetailBakatGuruPageState
     final siswa =
         Map<String, dynamic>.from(dataSiswa);
 
-    // ======================================
     // 3. DATA PENGAJUAN BAKAT
-    // ======================================
 
     final dataPengajuan = await supabase
         .from('pengajuan_bakat')
@@ -301,9 +323,7 @@ class _DetailBakatGuruPageState
           ascending: false,
         );
 
-    // ======================================
     // 4. DATA BAKAT
-    // ======================================
 
     final dataBakat = await supabase
         .from('bakat')
@@ -317,9 +337,7 @@ class _DetailBakatGuruPageState
             Map<String, dynamic>.from(item),
     };
 
-    // ======================================
     // 5. FILTER PENGAJUAN SESUAI BIDANG GURU
-    // ======================================
 
     final List<Map<String, dynamic>> daftarBakat = [];
 
@@ -348,9 +366,7 @@ class _DetailBakatGuruPageState
         continue;
       }
 
-      // ==================================
       // 6. DATA JADWAL PENGUJIAN
-      // ==================================
 
       final dataJadwal = await supabase
           .from('jadwal_kegiatan')
@@ -646,7 +662,7 @@ class _DetailBakatGuruPageState
 
           const SizedBox(height: 10),
 
-          // FOTO BAKAT LOKAL SESUAI NAMA BAKAT
+          // FOTO BAKAT
           buildFotoBakat(namaBakat),
 
           // KATEGORI BAKAT
