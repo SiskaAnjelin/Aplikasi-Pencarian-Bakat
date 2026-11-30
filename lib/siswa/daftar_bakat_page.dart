@@ -79,42 +79,60 @@ class _DaftarBakatPageState extends State<DaftarBakatPage> {
     super.dispose();
   }
 
-  // ==========================================================
-  // NORMALISASI NAMA GAMBAR
-  // ==========================================================
-
-  String _normalize(String value) {
-    return value
-        .trim()
-        .toLowerCase()
-        .replaceAll(RegExp(r'[\s_-]+'), '');
-  }
-
-  // ==========================================================
-  // GAMBAR BAKAT
-  // ==========================================================
+  // ==========================================
+  // PEMETAAN FOTO BAKAT FLEKSIBEL
+  // ==========================================
 
   String _getGambar(String nama) {
-    final key = _normalize(nama);
+    final key = nama.trim().toLowerCase();
 
-    const Map<String, String> gambarBakat = {
-      'menggambar': 'assets/images/menggambar.jpg',
-      'menyanyi': 'assets/images/menyanyi.jpg',
-      'menari': 'assets/images/menari.jpeg',
-      'dance': 'assets/images/dance.jpeg',
-      'desaingrafis': 'assets/images/desain grafis.jpeg',
-      'fotografi': 'assets/images/fotografi.jpeg',
-      'teater': 'assets/images/teater.jpeg',
-      'sains': 'assets/images/sains.jpeg',
-      'matematika': 'assets/images/matematika.jpg',
-      'coding': 'assets/images/coding.jpg',
-      'biologi': 'assets/images/biologi.jpeg',
-      'bahasamandarin': 'assets/images/bahasa mandarin.jpeg',
-      'karyailmiah': 'assets/images/karya ilmiah.jpeg',
-      'kimia': 'assets/images/kimia.jpeg',
-    };
+    if (key.contains('gambar') || key.contains('lukis')) {
+      return 'assets/images/menggambar.jpg';
+    }
+    if (key.contains('nyanyi') || key.contains('vokal') || key.contains('musik')) {
+      return 'assets/images/menyanyi.jpg';
+    }
+    if (key.contains('tari') || key.contains('menari')) {
+      return 'assets/images/menari.jpeg';
+    }
+    if (key.contains('dance')) {
+      return 'assets/images/dance.jpeg';
+    }
+    if (key.contains('desain')) {
+      return 'assets/images/desain grafis.jpeg';
+    }
+    if (key.contains('foto')) {
+      return 'assets/images/fotografi.jpeg';
+    }
+    if (key.contains('teater') || key.contains('drama') || key.contains('akting')) {
+      return 'assets/images/teater.jpeg';
+    }
+    if (key.contains('kimia')) {
+      return 'assets/images/kimia.jpeg';
+    }
+    if (key.contains('biologi')) {
+      return 'assets/images/biologi.jpeg';
+    }
+    if (key.contains('sains') || key.contains('ipa')) {
+      return 'assets/images/sains.jpeg';
+    }
+    if (key.contains('matematika')) {
+      return 'assets/images/matematika.jpg';
+    }
+    if (key.contains('web')) {
+      return 'assets/images/pengembangan web.jpg';
+    }
+    if (key.contains('coding') || key.contains('pemrograman') || key.contains('rpl')) {
+      return 'assets/images/coding.jpg';
+    }
+    if (key.contains('mandarin')) {
+      return 'assets/images/bahasa mandarin.jpeg';
+    }
+    if (key.contains('ilmiah') || key.contains('karya')) {
+      return 'assets/images/karya ilmiah.jpeg';
+    }
 
-    return gambarBakat[key] ?? '';
+    return 'assets/images/menggambar.jpg';
   }
 
   // ==========================================================

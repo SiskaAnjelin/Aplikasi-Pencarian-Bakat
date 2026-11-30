@@ -94,23 +94,53 @@ class _BakatSayaPageState extends State<BakatSayaPage> {
   String _getGambar(String nama) {
     final key = nama.trim().toLowerCase();
 
-    const Map<String, String> gambarBakat = {
-      'menggambar': 'assets/images/menggambar.jpg',
-      'menyanyi': 'assets/images/menyanyi.jpg',
-      'menari': 'assets/images/menari.jpeg',
-      'dance': 'assets/images/dance.jpeg',
-      'desain grafis': 'assets/images/desain_grafis.jpg',
-      'fotografi': 'assets/images/fotografi.jpg',
-      'teater': 'assets/images/teater.jpeg',
-      'sains': 'assets/images/sains.jpeg',
-      'matematika': 'assets/images/matematika.jpg',
-      'coding': 'assets/images/coding.jpg',
-      'bahasa inggris': 'assets/images/bahasa_inggris.jpg',
-      'public speaking': 'assets/images/public_speaking.jpg',
-    };
+    if (key.contains('gambar') || key.contains('lukis')) {
+      return 'assets/images/menggambar.jpg';
+    }
+    if (key.contains('nyanyi') || key.contains('vokal') || key.contains('musik')) {
+      return 'assets/images/menyanyi.jpg';
+    }
+    if (key.contains('tari') || key.contains('menari')) {
+      return 'assets/images/menari.jpeg';
+    }
+    if (key.contains('dance')) {
+      return 'assets/images/dance.jpeg';
+    }
+    if (key.contains('desain')) {
+      return 'assets/images/desain grafis.jpeg';
+    }
+    if (key.contains('foto')) {
+      return 'assets/images/fotografi.jpeg';
+    }
+    if (key.contains('teater') || key.contains('drama') || key.contains('akting')) {
+      return 'assets/images/teater.jpeg';
+    }
+    if (key.contains('kimia')) {
+      return 'assets/images/kimia.jpeg';
+    }
+    if (key.contains('biologi')) {
+      return 'assets/images/biologi.jpeg';
+    }
+    if (key.contains('sains') || key.contains('ipa')) {
+      return 'assets/images/sains.jpeg';
+    }
+    if (key.contains('matematika')) {
+      return 'assets/images/matematika.jpg';
+    }
+    if (key.contains('web')) {
+      return 'assets/images/pengembangan web.jpg';
+    }
+    if (key.contains('coding') || key.contains('pemrograman') || key.contains('rpl')) {
+      return 'assets/images/coding.jpg';
+    }
+    if (key.contains('mandarin')) {
+      return 'assets/images/bahasa mandarin.jpeg';
+    }
+    if (key.contains('ilmiah') || key.contains('karya')) {
+      return 'assets/images/karya ilmiah.jpeg';
+    }
 
-    return gambarBakat[key] ??
-        'assets/images/menggambar.jpg';
+    return 'assets/images/menggambar.jpg';
   }
 
   // ------------------------------------------------------------------
