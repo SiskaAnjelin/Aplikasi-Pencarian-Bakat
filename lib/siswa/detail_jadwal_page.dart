@@ -7,7 +7,7 @@ class DetailJadwalPage extends StatefulWidget {
 
   const DetailJadwalPage({
     super.key,
-    required this.idJadwal,
+    this.idJadwal,
   });
 
   @override
@@ -46,11 +46,29 @@ class _DetailJadwalPageState extends State<DetailJadwalPage> {
     });
 
     try {
-      final response = await supabase
-          .from('jadwal_kegiatan')
-          .select()
-          .eq('id_jadwal', widget.idJadwal)
-          .maybeSingle();
+      dynamic targetIdJadwal = widget.idJadwal;
+
+      if (targetIdJadwal == null) {
+        final args = ModalRoute.of(context)?.settings.arguments;
+        if (args is Map) {
+          targetIdJadwal = args['idJadwal'] ?? args['id_jadwal'];
+        } else if (args != null) {
+          targetIdJadwal = args;
+        }
+      }
+
+      final response = targetIdJadwal != null
+          ? await supabase
+              .from('jadwal_kegiatan')
+              .select()
+              .eq('id_jadwal', targetIdJadwal)
+              .maybeSingle()
+          : await supabase
+              .from('jadwal_kegiatan')
+              .select()
+              .order('tanggal', ascending: true)
+              .limit(1)
+              .maybeSingle();
 
       if (response == null) {
         throw Exception('Data jadwal tidak ditemukan.');
