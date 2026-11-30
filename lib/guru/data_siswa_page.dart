@@ -927,7 +927,6 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
                     });
                   }
                 : null,
-            ),
           ),
         ],
       ),
