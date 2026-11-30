@@ -84,6 +84,7 @@ class NiskalaApp extends StatelessWidget {
         '/detail_bakat': (context) => const siswa_detail.DetailBakatPage(),
         '/tambah_bakat': (context) => const TambahBakatPage(),
         '/detail_jadwal_siswa': (context) => const siswa_jadwal.DetailJadwalPage(),
+        '/riwayat_bakat': (context) => const siswa_jadwal.DetailJadwalPage(),
         '/bakat_saya': (context) => const BakatSayaPage(),
         '/profil_siswa': (context) => const siswa_profil.ProfilSiswaPage(),
 
