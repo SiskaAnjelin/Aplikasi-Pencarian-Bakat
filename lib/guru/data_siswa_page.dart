@@ -1,7 +1,9 @@
+
 // ------------------------------------------------------------------
 // HALAMAN: DATA SISWA (GURU JURI)
 // Menampilkan daftar siswa yang mengajukan bakat sesuai bidang keahlian guru.
 // Dilengkapi fitur pencarian nama/kelas, filter urutan A-Z, dan paginasi data.
+// Foto profil diatur agar bagian atas wajah siswa tidak terpotong.
 // ------------------------------------------------------------------
 
 import 'package:flutter/material.dart';
@@ -16,7 +18,7 @@ class DataSiswaPage extends StatefulWidget {
 }
 
 class _DataSiswaPageState extends State<DataSiswaPage> {
-  // Controller dan variabel untuk fitur Search, Sort, dan Pagination
+  // Controller pencarian
   final TextEditingController _searchController =
       TextEditingController();
 
@@ -28,7 +30,7 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
 
   late Future<List<Map<String, dynamic>>> _siswaFuture;
 
-  // Warna antarmuka halaman guru
+  // Warna tema
   static const Color purple = Color(0xFF6C5CFF);
   static const Color darkPurple = Color(0xFF202044);
   static const Color lightPurple = Color(0xFFEDEBFF);
@@ -47,8 +49,9 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
   }
 
   // ------------------------------------------------------------------
-  // 1. QUERY SUPABASE: Ambil siswa yang bakatnya sesuai bidang keahlian guru
+  // 1. AMBIL DATA SISWA DARI SUPABASE
   // ------------------------------------------------------------------
+
   Future<List<Map<String, dynamic>>> _ambilDataSiswa() async {
     final supabase = Supabase.instance.client;
     final user = supabase.auth.currentUser;
@@ -58,7 +61,7 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
     }
 
     try {
-      // 1. Ambil bidang keahlian guru yang sedang login dari kolom deskripsi
+      // Mengambil bidang keahlian guru
       final dataGuru = await supabase
           .from('guru')
           .select('deskripsi')
@@ -72,11 +75,14 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
       final bidangGuruTeks =
           (dataGuru['deskripsi'] ?? '').toString().toLowerCase();
 
-      // 2. Petakan ke kata kunci kategori bakat (seni, teknologi, olahraga)
       final List<String> kategoriList = [];
 
       if (bidangGuruTeks.isEmpty) {
-        kategoriList.addAll(['seni', 'teknologi', 'olahraga']);
+        kategoriList.addAll([
+          'seni',
+          'teknologi',
+          'olahraga',
+        ]);
       } else {
         if (bidangGuruTeks.contains('seni') ||
             bidangGuruTeks.contains('desain') ||
@@ -113,13 +119,16 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
           kategoriList.add('olahraga');
         }
 
-        // Jika tidak ada kata kunci spesifik, tampilkan seluruh kategori
         if (kategoriList.isEmpty) {
-          kategoriList.addAll(['seni', 'teknologi', 'olahraga']);
+          kategoriList.addAll([
+            'seni',
+            'teknologi',
+            'olahraga',
+          ]);
         }
       }
 
-      // 3. Ambil seluruh pengajuan bakat siswa beserta kategorinya
+      // Mengambil pengajuan bakat
       final pengajuan = await supabase
           .from('pengajuan_bakat')
           .select('id_siswa, bakat:id_bakat(nama_bakat, kategori)');
@@ -128,7 +137,6 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
         return [];
       }
 
-      // Menyimpan daftar bakat berdasarkan ID siswa.
       final Map<String, List<String>> bakatPerSiswa = {};
       final Set<String> targetIdSiswaSet = {};
 
@@ -152,7 +160,6 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
             }
           }
 
-          // Menyimpan siswa yang bakatnya sesuai dengan bidang guru.
           if (sesuai) {
             targetIdSiswaSet.add(idSiswa);
 
@@ -169,7 +176,7 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
         return [];
       }
 
-      // Mengambil data siswa berdasarkan ID yang sudah ditemukan.
+      // Mengambil data siswa
       final siswaList = await supabase
           .from('siswa')
           .select('id_siswa, nama_siswa, kelas, foto_profil')
@@ -201,9 +208,9 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
     }
   }
 
-  // ==========================================
-  // REFRESH DATA
-  // ==========================================
+  // ------------------------------------------------------------------
+  // 2. REFRESH DATA
+  // ------------------------------------------------------------------
 
   Future<void> _refreshData() async {
     final futureBaru = _ambilDataSiswa();
@@ -215,9 +222,9 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
     await futureBaru;
   }
 
-  // ==========================================
-  // SEARCH DAN SORTING
-  // ==========================================
+  // ------------------------------------------------------------------
+  // 3. SEARCH DAN SORTING
+  // ------------------------------------------------------------------
 
   List<Map<String, dynamic>> _filteredSiswa(
     List<Map<String, dynamic>> data,
@@ -232,29 +239,28 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
           bakat.contains(_searchQuery);
     }).toList();
 
-    // Mengurutkan nama siswa.
     if (_sortType == 'A-Z') {
       hasil.sort((a, b) {
-        final namaA = (a['nama'] ?? '').toString().toLowerCase();
-        final namaB = (b['nama'] ?? '').toString().toLowerCase();
-
-        return namaA.compareTo(namaB);
+        return a['nama']
+            .toString()
+            .toLowerCase()
+            .compareTo(b['nama'].toString().toLowerCase());
       });
     } else {
       hasil.sort((a, b) {
-        final namaA = (a['nama'] ?? '').toString().toLowerCase();
-        final namaB = (b['nama'] ?? '').toString().toLowerCase();
-
-        return namaB.compareTo(namaA);
+        return b['nama']
+            .toString()
+            .toLowerCase()
+            .compareTo(a['nama'].toString().toLowerCase());
       });
     }
 
     return hasil;
   }
 
-  // ==========================================
-  // MEMBUKA DETAIL SISWA
-  // ==========================================
+  // ------------------------------------------------------------------
+  // 4. NAVIGASI DETAIL SISWA
+  // ------------------------------------------------------------------
 
   void _bukaDetailSiswa(Map<String, dynamic> siswa) {
     Navigator.push(
@@ -267,9 +273,10 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
     );
   }
 
-  // ==========================================
-  // FOTO PROFIL SISWA
-  // ==========================================
+  // ------------------------------------------------------------------
+  // 5. FOTO PROFIL SISWA
+  // Posisi gambar difokuskan ke bagian atas agar wajah tidak terpotong.
+  // ------------------------------------------------------------------
 
   Widget _fotoSiswa(
     Map<String, dynamic> siswa, {
@@ -287,6 +294,13 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
           color: Colors.white,
           width: 3,
         ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.06),
+            blurRadius: 5,
+            offset: const Offset(0, 2),
+          ),
+        ],
       ),
       child: ClipOval(
         child: foto != null && foto.trim().isNotEmpty
@@ -295,8 +309,27 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
                 width: size,
                 height: size,
                 fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) {
+                alignment: Alignment.topCenter,
+                errorBuilder: (context, error, stackTrace) {
                   return _inisialSiswa(nama);
+                },
+                loadingBuilder: (context, child, progress) {
+                  if (progress == null) {
+                    return child;
+                  }
+
+                  return Container(
+                    color: lightPurple,
+                    alignment: Alignment.center,
+                    child: const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: purple,
+                      ),
+                    ),
+                  );
                 },
               )
             : _inisialSiswa(nama),
@@ -304,9 +337,9 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
     );
   }
 
-  // ==========================================
-  // FOTO DEFAULT BERUPA INISIAL
-  // ==========================================
+  // ------------------------------------------------------------------
+  // 6. FOTO DEFAULT BERUPA INISIAL
+  // ------------------------------------------------------------------
 
   Widget _inisialSiswa(String nama) {
     return Container(
@@ -323,14 +356,13 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
     );
   }
 
-  // ==========================================
-  // SEARCH DAN SORT BAR
-  // ==========================================
+  // ------------------------------------------------------------------
+  // 7. SEARCH DAN SORT BAR
+  // ------------------------------------------------------------------
 
   Widget _buildSearchSortBar() {
     return Row(
       children: [
-        // Kolom pencarian siswa.
         Expanded(
           child: Container(
             decoration: BoxDecoration(
@@ -375,7 +407,6 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
 
         const SizedBox(width: 8),
 
-        // Tombol pengurutan siswa.
         Container(
           decoration: BoxDecoration(
             color: Colors.white,
@@ -425,9 +456,9 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
     );
   }
 
-  // ==========================================
-  // CARD DATA SISWA
-  // ==========================================
+  // ------------------------------------------------------------------
+  // 8. CARD DATA SISWA
+  // ------------------------------------------------------------------
 
   Widget _buildSiswaCard(
     Map<String, dynamic> siswa, {
@@ -458,7 +489,6 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
           onTap: () => _bukaDetailSiswa(siswa),
           child: Row(
             children: [
-              // Foto siswa.
               _fotoSiswa(
                 siswa,
                 size: fotoSize,
@@ -466,7 +496,6 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
 
               const SizedBox(width: 12),
 
-              // Informasi siswa.
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -490,13 +519,10 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
                         fontSize: 11,
                         color: Colors.grey[600],
                       ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
                     ),
 
                     const SizedBox(height: 7),
 
-                    // Label bakat siswa.
                     Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 8,
@@ -523,7 +549,6 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
 
               const SizedBox(width: 6),
 
-              // Ikon menuju halaman detail.
               const Icon(
                 Icons.arrow_forward_ios_rounded,
                 size: 15,
@@ -536,9 +561,9 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
     );
   }
 
-  // ==========================================
-  // TAMPILAN KETIKA DATA KOSONG
-  // ==========================================
+  // ------------------------------------------------------------------
+  // 9. EMPTY STATE
+  // ------------------------------------------------------------------
 
   Widget _buildEmptyState() {
     return Center(
@@ -552,7 +577,9 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
               size: 48,
               color: Colors.grey[300],
             ),
+
             const SizedBox(height: 12),
+
             Text(
               _searchQuery.isNotEmpty
                   ? 'Siswa tidak ditemukan'
@@ -569,9 +596,9 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
     );
   }
 
-  // ==========================================
-  // TAMPILAN KETIKA TERJADI ERROR
-  // ==========================================
+  // ------------------------------------------------------------------
+  // 10. ERROR STATE
+  // ------------------------------------------------------------------
 
   Widget _buildErrorState(Object error) {
     return Center(
@@ -585,7 +612,9 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
               size: 48,
               color: Colors.red,
             ),
+
             const SizedBox(height: 12),
+
             const Text(
               'Gagal mengambil data siswa',
               style: TextStyle(
@@ -593,7 +622,9 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
                 fontWeight: FontWeight.bold,
               ),
             ),
+
             const SizedBox(height: 6),
+
             Text(
               error.toString(),
               textAlign: TextAlign.center,
@@ -602,7 +633,9 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
                 color: Colors.grey,
               ),
             ),
+
             const SizedBox(height: 12),
+
             ElevatedButton(
               onPressed: _refreshData,
               style: ElevatedButton.styleFrom(
@@ -617,13 +650,12 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
     );
   }
 
-  // ==========================================
-  // PAGINATION
-  // ==========================================
+  // ------------------------------------------------------------------
+  // 11. PAGINATION
+  // ------------------------------------------------------------------
 
   Widget _buildPagination(int totalItems) {
-    final totalPages =
-        (totalItems / _itemsPerPage).ceil();
+    final totalPages = (totalItems / _itemsPerPage).ceil();
 
     if (totalPages <= 1) {
       return const SizedBox.shrink();
@@ -644,7 +676,6 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
       ),
       child: Row(
         children: [
-          // Informasi halaman.
           Expanded(
             child: Text(
               'Hal $_currentPage dari $totalPages ($totalItems siswa)',
@@ -656,7 +687,6 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
             ),
           ),
 
-          // Tombol halaman sebelumnya.
           IconButton(
             visualDensity: VisualDensity.compact,
             icon: const Icon(
@@ -672,7 +702,6 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
                 : null,
           ),
 
-          // Tombol halaman berikutnya.
           IconButton(
             visualDensity: VisualDensity.compact,
             icon: const Icon(
@@ -692,16 +721,15 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
     );
   }
 
-  // ==========================================
-  // BUILD HALAMAN UTAMA
-  // ==========================================
+  // ------------------------------------------------------------------
+  // 12. BUILD HALAMAN UTAMA
+  // ------------------------------------------------------------------
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: background,
 
-      // AppBar halaman Data Siswa.
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0,
@@ -732,25 +760,20 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
         ],
       ),
 
-      // SafeArea menjaga konten tidak tertutup area sistem.
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
-            // Mengatur jarak berdasarkan lebar layar.
             final bool layarLebar = constraints.maxWidth > 700;
 
             final double horizontalPadding =
                 layarLebar ? 32 : 16;
 
             final double fotoSize =
-                layarLebar ? 72 : 64;
+                layarLebar ? 76 : 68;
 
             return Column(
               children: [
-                // ==========================================
-                // 1. SEARCH DAN SORT BAR
-                // ==========================================
-
+                // SEARCH DAN SORT
                 Padding(
                   padding: EdgeInsets.fromLTRB(
                     horizontalPadding,
@@ -768,15 +791,11 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
                   ),
                 ),
 
-                // ==========================================
-                // 2. DAFTAR SISWA
-                // ==========================================
-
+                // DAFTAR SISWA
                 Expanded(
                   child: FutureBuilder<List<Map<String, dynamic>>>(
                     future: _siswaFuture,
                     builder: (context, snapshot) {
-                      // Kondisi loading.
                       if (snapshot.connectionState ==
                           ConnectionState.waiting) {
                         return const Center(
@@ -786,30 +805,21 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
                         );
                       }
 
-                      // Kondisi error.
                       if (snapshot.hasError) {
-                        return _buildErrorState(
-                          snapshot.error!,
-                        );
+                        return _buildErrorState(snapshot.error!);
                       }
 
                       final data = snapshot.data ?? [];
-
-                      // Melakukan search dan sorting.
                       final filtered = _filteredSiswa(data);
 
-                      // Kondisi data kosong.
                       if (filtered.isEmpty) {
                         return _buildEmptyState();
                       }
 
-                      // Menghitung jumlah halaman.
                       final totalItems = filtered.length;
-
                       final totalPages =
                           (totalItems / _itemsPerPage).ceil();
 
-                      // Menjaga halaman tetap valid setelah pencarian.
                       final currentPage =
                           _currentPage.clamp(1, totalPages);
 
@@ -823,7 +833,6 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
                         });
                       }
 
-                      // Mengambil data sesuai halaman aktif.
                       final startIndex =
                           (currentPage - 1) * _itemsPerPage;
 
@@ -864,10 +873,7 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
                   ),
                 ),
 
-                // ==========================================
-                // 3. BAR NAVIGASI PAGINATION
-                // ==========================================
-
+                // PAGINATION
                 FutureBuilder<List<Map<String, dynamic>>>(
                   future: _siswaFuture,
                   builder: (context, snapshot) {

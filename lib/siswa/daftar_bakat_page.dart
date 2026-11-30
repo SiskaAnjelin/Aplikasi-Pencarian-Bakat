@@ -1,14 +1,47 @@
-// ------------------------------------------------------------------
-// HALAMAN: DAFTAR BAKAT (EKSPLORASI BAKAT SISWA)
-// Menampilkan seluruh katalog bakat yang tersedia di sekolah,
-// dilengkapi fitur pencarian, filter kategori, pengurutan, dan status pengajuan.
-// ------------------------------------------------------------------
+
+ // ------------------------------------------------------------------
+ // HALAMAN: DAFTAR BAKAT SISWA
+ // Menampilkan daftar bakat yang telah diajukan oleh siswa.
+ // Data diambil dari tabel siswa, pengajuan_bakat, dan bakat
+ // menggunakan Supabase.
+ // Menyediakan pencarian, filter kategori, status pengajuan,
+ // navigasi detail bakat, serta tombol tambah bakat.
+ // Gambar bakat menggunakan asset lokal dari assets/images
+ // dengan pencocokan nama file dan fallback jika gambar tidak ditemukan.
+ // ------------------------------------------------------------------
 
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import 'tambah_bakat_page.dart';
 import 'detail_bakat_page.dart';
+import 'tambah_bakat_page.dart';
+
+// ------------------------------------------------------------------
+// MODEL: TALENT ITEM
+// Menyimpan informasi bakat yang ditampilkan pada halaman.
+// ------------------------------------------------------------------
+
+class TalentItem {
+  final String idBakat;
+  final String namaBakat;
+  final String kategori;
+  final String deskripsi;
+  final String status;
+  final String gambar;
+
+  const TalentItem({
+    required this.idBakat,
+    required this.namaBakat,
+    required this.kategori,
+    required this.deskripsi,
+    required this.status,
+    required this.gambar,
+  });
+}
+
+// ------------------------------------------------------------------
+// HALAMAN DAFTAR BAKAT
+// ------------------------------------------------------------------
 
 class DaftarBakatPage extends StatefulWidget {
   const DaftarBakatPage({super.key});
@@ -17,272 +50,533 @@ class DaftarBakatPage extends StatefulWidget {
   State<DaftarBakatPage> createState() => _DaftarBakatPageState();
 }
 
-// Model data lokal untuk menampung informasi kartu bakat
-class TalentItem {
-  final dynamic idBakat;
-  final String title;
-  final String status;
-  final String category;
-  final String deskripsi;
-  final String gambar;
-
-  TalentItem({
-    required this.idBakat,
-    required this.title,
-    required this.status,
-    required this.category,
-    required this.deskripsi,
-    required this.gambar,
-  });
-}
-
 class _DaftarBakatPageState extends State<DaftarBakatPage> {
-  // Palet warna halaman
-  static const Color primaryColor = Color(0xFF6C5CFF);
-  static const Color darkColor = Color(0xFF202044);
-  static const Color backgroundColor = Color(0xFFF8F9FC);
-
+  // Koneksi Supabase
   final supabase = Supabase.instance.client;
 
-  int _selectedCategoryIndex = 0;
+  // Controller pencarian
+  final TextEditingController _searchController =
+      TextEditingController();
 
-  // Variabel untuk fitur Search, Sort, dan Pagination
-  String _searchQuery = '';
-  String _sortType = 'A-Z';
-  int _currentPage = 1;
-  static const int _itemsPerPage = 6;
+  // Palet warna Niskala
+  static const Color purple = Color(0xFF6C63FF);
+  static const Color lightPurple = Color(0xFFEDEBFF);
+  static const Color yellow = Color(0xFFFFC857);
+  static const Color darkPurple = Color(0xFF29264F);
+  static const Color backgroundColor = Color(0xFFF5F5FA);
 
-  late Future<List<TalentItem>> _talentsFuture;
+  // Data bakat
+  List<TalentItem> _daftarBakat = [];
 
-  final List<String> categories = [
+  // Filter kategori
+  String _kategoriTerpilih = 'Semua';
+
+  // Status loading
+  bool _isLoading = true;
+
+  // Pesan error
+  String? _errorMessage;
+
+  // Daftar kategori bakat
+  final List<String> _kategori = [
     'Semua',
     'Seni',
     'Akademik',
+    'Olahraga',
+    'Teknologi',
+    'Lainnya',
   ];
+
+  // ------------------------------------------------------------------
+  // INIT STATE
+  // Mengambil data bakat saat halaman pertama kali dibuka.
+  // ------------------------------------------------------------------
 
   @override
   void initState() {
     super.initState();
-    _talentsFuture = _ambilDaftarBakat();
+    _loadData();
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
   }
 
   // ------------------------------------------------------------------
-  // 1. QUERY SUPABASE: Ambil master bakat & status pengajuan siswa
+  // NORMALISASI NAMA
+  // Menyamakan huruf besar, spasi, dan underscore agar nama bakat
+  // lebih mudah dicocokkan dengan nama file gambar.
   // ------------------------------------------------------------------
-  Future<List<TalentItem>> _ambilDaftarBakat() async {
-    final user = supabase.auth.currentUser;
 
-    if (user == null) {
-      throw Exception('Pengguna belum login. Silakan login kembali.');
+  String _normalize(String value) {
+    return value
+        .trim()
+        .toLowerCase()
+        .replaceAll(RegExp(r'[\s_-]+'), '');
+  }
+
+  // ------------------------------------------------------------------
+  // MENGAMBIL GAMBAR BERDASARKAN NAMA BAKAT
+  // Nama file disesuaikan dengan file asli pada assets/images.
+  // ------------------------------------------------------------------
+
+  String _getGambar(String nama) {
+    final key = _normalize(nama);
+
+    const Map<String, String> gambarBakat = {
+      'menggambar': 'assets/images/menggambar.jpg',
+      'menyanyi': 'assets/images/menyanyi.jpg',
+      'menari': 'assets/images/menari.jpeg',
+      'dance': 'assets/images/dance.jpeg',
+
+      // Nama file mengikuti folder assets yang sebenarnya
+      'desaingrafis': 'assets/images/desain grafis.jpeg',
+      'fotografi': 'assets/images/fotografi.jpeg',
+
+      'teater': 'assets/images/teater.jpeg',
+      'sains': 'assets/images/sains.jpeg',
+      'matematika': 'assets/images/matematika.jpg',
+      'coding': 'assets/images/coding.jpg',
+
+      // Gambar tambahan dari folder assets
+      'biologi': 'assets/images/biologi.jpeg',
+      'bahasamandarin': 'assets/images/bahasa mandarin.jpeg',
+      'karyailmiah': 'assets/images/karya ilmiah.jpeg',
+      'kimia': 'assets/images/kimia.jpeg',
+    };
+
+    return gambarBakat[key] ?? '';
+  }
+
+  // ------------------------------------------------------------------
+  // MENGAMBIL DATA BAKAT DARI SUPABASE
+  //
+  // 1. Mengambil data siswa berdasarkan user_id.
+  // 2. Mengambil pengajuan_bakat berdasarkan id_siswa.
+  // 3. Mengambil detail bakat berdasarkan id_bakat.
+  // 4. Menampilkan data bakat beserta status pengajuan.
+  // ------------------------------------------------------------------
+
+  Future<void> _loadData() async {
+    if (mounted) {
+      setState(() {
+        _isLoading = true;
+        _errorMessage = null;
+      });
     }
 
     try {
-      // 1. Dapatkan id_siswa dari akun yang sedang login
-      final siswaResponse = await supabase
+      final user = supabase.auth.currentUser;
+
+      if (user == null) {
+        throw Exception('Pengguna belum login.');
+      }
+
+      debugPrint('UID LOGIN: ${user.id}');
+
+      // 1. Mengambil data siswa
+      final siswa = await supabase
           .from('siswa')
-          .select('id_siswa, nama_siswa')
+          .select('id_siswa, user_id')
           .eq('user_id', user.id)
-          .limit(2);
+          .maybeSingle();
 
-      if (siswaResponse.isEmpty) {
-        throw Exception(
-          'Data siswa tidak ditemukan. Periksa kolom user_id pada tabel siswa.',
-        );
+      if (siswa == null) {
+        throw Exception('Data siswa tidak ditemukan.');
       }
 
-      if (siswaResponse.length > 1) {
-        throw Exception(
-          'Ada lebih dari satu data siswa dengan user_id yang sama. '
-          'Periksa data siswa di Supabase.',
-        );
-      }
-
-      final siswa = siswaResponse.first;
       final idSiswa = siswa['id_siswa'];
 
-      // 2. Ambil seluruh master data bakat yang ada di database
-      final bakatResponse = await supabase
-          .from('bakat')
-          .select('id_bakat, nama_bakat, kategori, deskripsi')
-          .order('nama_bakat', ascending: true);
+      debugPrint('ID SISWA: $idSiswa');
 
-      final semuaBakat = List<Map<String, dynamic>>.from(bakatResponse);
-
-      // 3. Ambil data pengajuan bakat yang sudah diajukan oleh siswa ini
-      final pengajuanResponse = await supabase
+      // 2. Mengambil daftar pengajuan bakat
+      final pengajuan = await supabase
           .from('pengajuan_bakat')
           .select('id_bakat, status')
           .eq('id_siswa', idSiswa);
 
-      final pengajuan = List<Map<String, dynamic>>.from(pengajuanResponse);
+      debugPrint('DATA PENGAJUAN: $pengajuan');
 
-      // 4. Petakan status pengajuan per id_bakat ke dalam Map untuk pengecekan cepat
-      final Map<String, String> statusMap = {};
-      for (final item in pengajuan) {
-        final id = item['id_bakat']?.toString();
-        if (id == null) continue;
-        statusMap[id] = item['status']?.toString() ?? 'Menunggu';
-      }
-
-      // 5. Gabungkan master bakat dengan status pengajuan siswa
       final List<TalentItem> hasil = [];
-      for (final bakat in semuaBakat) {
-        final id = bakat['id_bakat'];
-        if (id == null) continue;
 
-        final nama = bakat['nama_bakat']?.toString() ?? 'Bakat';
-        final idString = id.toString();
+      // 3. Mengambil detail setiap bakat
+      for (final item in pengajuan) {
+        final idBakat = item['id_bakat'];
 
+        if (idBakat == null) continue;
+
+        final bakat = await supabase
+            .from('bakat')
+            .select(
+              'id_bakat, nama_bakat, deskripsi, kategori',
+            )
+            .eq('id_bakat', idBakat)
+            .maybeSingle();
+
+        if (bakat == null) continue;
+
+        final namaBakat =
+            bakat['nama_bakat']?.toString() ?? 'Tanpa Nama';
+
+        final kategori =
+            bakat['kategori']?.toString() ?? 'Lainnya';
+
+        final deskripsi =
+            bakat['deskripsi']?.toString() ?? '';
+
+        final status =
+            item['status']?.toString() ?? 'Dalam Proses';
+
+        // 4. Memasukkan data ke dalam daftar
         hasil.add(
           TalentItem(
-            idBakat: id,
-            title: nama,
-            status: statusMap[idString] ?? 'Belum diajukan',
-            category: bakat['kategori']?.toString() ?? 'Lainnya',
-            deskripsi: bakat['deskripsi']?.toString() ?? '',
-            gambar: _getGambar(nama),
+            idBakat: idBakat.toString(),
+            namaBakat: namaBakat,
+            kategori: kategori,
+            deskripsi: deskripsi,
+            status: status,
+            gambar: _getGambar(namaBakat),
           ),
         );
       }
 
-      return hasil;
+      if (!mounted) return;
+
+      setState(() {
+        _daftarBakat = hasil;
+        _isLoading = false;
+      });
+
+      debugPrint('JUMLAH BAKAT: ${hasil.length}');
     } catch (e) {
-      rethrow;
+      debugPrint('ERROR DAFTAR BAKAT: $e');
+
+      if (!mounted) return;
+
+      setState(() {
+        _isLoading = false;
+        _errorMessage = e.toString().replaceFirst(
+          'Exception: ',
+          '',
+        );
+      });
     }
   }
 
-  String _getGambar(String nama) {
-    switch (nama.toLowerCase().trim()) {
-      case 'menggambar':
-        return 'assets/images/menggambar.jpg';
-      case 'menyanyi':
-        return 'assets/images/menyanyi.jpg';
-      case 'menari':
-        return 'assets/images/menari.jpeg';
-      case 'dance':
-        return 'assets/images/dance.jpeg';
-      case 'desain grafis':
-        return 'assets/images/desain_grafis.jpg';
-      case 'fotografi':
-        return 'assets/images/fotografi.jpg';
-      case 'teater':
-        return 'assets/images/teater.jpeg';
-      case 'sains':
-        return 'assets/images/sains.jpeg';
-      case 'matematika':
-        return 'assets/images/matematika.jpg';
-      case 'coding':
-        return 'assets/images/coding.jpg';
-      case 'bahasa inggris':
-        return 'assets/images/bahasa_inggris.jpg';
-      case 'public speaking':
-        return 'assets/images/public_speaking.jpg';
-      default:
-        return '';
-    }
-  }
+  // ------------------------------------------------------------------
+  // FILTER DATA BAKAT
+  // Menyesuaikan hasil berdasarkan pencarian dan kategori.
+  // ------------------------------------------------------------------
 
-  Color _getStatusColor(String status) {
-    switch (status.toLowerCase().trim()) {
-      case 'menunggu':
-        return const Color(0xFFEF982B);
-      case 'dalam proses':
-        return const Color(0xFF5651C9);
-      case 'disetujui':
-        return const Color(0xFF239B62);
-      case 'belum diajukan':
-        return Colors.grey.shade600;
-      default:
-        return Colors.grey;
-    }
-  }
+  List<TalentItem> get _filteredBakat {
+    final keyword = _searchController.text.toLowerCase().trim();
 
-  Color _getStatusBackground(String status) {
-    switch (status.toLowerCase().trim()) {
-      case 'menunggu':
-        return const Color(0xFFFFF2DF);
-      case 'dalam proses':
-        return const Color(0xFFEAE9FF);
-      case 'disetujui':
-        return const Color(0xFFE5F7EC);
-      case 'belum diajukan':
-        return Colors.grey.shade100;
-      default:
-        return Colors.grey.shade100;
-    }
-  }
+    return _daftarBakat.where((item) {
+      final cocokKategori = _kategoriTerpilih == 'Semua' ||
+          item.kategori.toLowerCase() ==
+              _kategoriTerpilih.toLowerCase();
 
-  // ==========================================
-  // FILTER KATEGORI, SEARCH & SORT
-  // ==========================================
-  List<TalentItem> _filterTalents(List<TalentItem> talents) {
-    final res = talents.where((talent) {
-      if (_selectedCategoryIndex != 0) {
-        final selectedCategory =
-            categories[_selectedCategoryIndex].toLowerCase().trim();
-        if (talent.category.toLowerCase().trim() != selectedCategory) {
-          return false;
-        }
-      }
+      final cocokPencarian =
+          item.namaBakat.toLowerCase().contains(keyword) ||
+          item.kategori.toLowerCase().contains(keyword) ||
+          item.status.toLowerCase().contains(keyword);
 
-      if (_searchQuery.isNotEmpty) {
-        final q = _searchQuery.toLowerCase();
-        if (!talent.title.toLowerCase().contains(q) &&
-            !talent.category.toLowerCase().contains(q)) {
-          return false;
-        }
-      }
-
-      return true;
+      return cocokKategori && cocokPencarian;
     }).toList();
-
-    if (_sortType == 'A-Z') {
-      res.sort((a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()));
-    } else if (_sortType == 'Z-A') {
-      res.sort((a, b) => b.title.toLowerCase().compareTo(a.title.toLowerCase()));
-    }
-
-    return res;
   }
 
-  Future<void> _bukaTambahBakat() async {
-    await Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => const TambahBakatPage(),
+  // ------------------------------------------------------------------
+  // WARNA STATUS
+  // ------------------------------------------------------------------
+
+  Color _statusColor(String status) {
+    switch (status.toLowerCase()) {
+      case 'unggul':
+        return const Color(0xFF75C9A5);
+
+      case 'berkembang':
+        return const Color(0xFF6C63FF);
+
+      case 'potensial':
+        return const Color(0xFFFFC857);
+
+      case 'dalam proses':
+        return const Color(0xFF69A9E8);
+
+      case 'diterima':
+        return const Color(0xFF75C9A5);
+
+      case 'ditolak':
+        return const Color(0xFFF28B91);
+
+      default:
+        return const Color(0xFF9E9E9E);
+    }
+  }
+
+  // ------------------------------------------------------------------
+  // WIDGET GAMBAR
+  // Menampilkan gambar lokal dan gambar pengganti jika asset gagal.
+  // ------------------------------------------------------------------
+
+  Widget _gambarDefault() {
+    return Container(
+      color: lightPurple,
+      alignment: Alignment.center,
+      child: const Icon(
+        Icons.auto_awesome,
+        size: 42,
+        color: purple,
       ),
     );
-    if (!mounted) return;
-    await _refreshData();
   }
 
-  Future<void> _bukaDetailBakat(TalentItem talent) async {
-    await Navigator.push(
+  Widget _buildGambar(String path) {
+    if (path.isEmpty) {
+      return _gambarDefault();
+    }
+
+    return Image.asset(
+      path,
+      fit: BoxFit.cover,
+      width: double.infinity,
+      height: double.infinity,
+      errorBuilder: (context, error, stackTrace) {
+        debugPrint('GAMBAR TIDAK DITEMUKAN: $path');
+        return _gambarDefault();
+      },
+    );
+  }
+
+  // ------------------------------------------------------------------
+  // NAVIGASI DETAIL BAKAT
+  // ------------------------------------------------------------------
+
+  void _openDetail(TalentItem item) {
+    Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => const DetailBakatPage(),
-        settings: RouteSettings(
-          arguments: {
-            'id_bakat': talent.idBakat,
-            'nama_bakat': talent.title,
-            'kategori': talent.category,
-            'deskripsi': talent.deskripsi,
-            'status': talent.status,
-            'gambar': talent.gambar,
-          },
+        builder: (context) => DetailBakatPage(
+          idBakat: item.idBakat,
+          status: item.status,
         ),
       ),
     );
-    if (!mounted) return;
-    await _refreshData();
   }
 
-  Future<void> _refreshData() async {
-    setState(() {
-      _talentsFuture = _ambilDaftarBakat();
+  // ------------------------------------------------------------------
+  // NAVIGASI TAMBAH BAKAT
+  // ------------------------------------------------------------------
+
+  void _openTambahBakat() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const TambahBakatPage(),
+      ),
+    ).then((_) {
+      _loadData();
     });
-    await _talentsFuture;
   }
+
+  // ------------------------------------------------------------------
+  // WIDGET KARTU BAKAT
+  // ------------------------------------------------------------------
+
+  Widget _buildTalentCard(TalentItem item) {
+    final statusColor = _statusColor(item.status);
+
+    return InkWell(
+      onTap: () => _openDetail(item),
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 14),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: lightPurple,
+            width: 1,
+          ),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            // Gambar bakat
+            ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: SizedBox(
+                width: 88,
+                height: 88,
+                child: _buildGambar(item.gambar),
+              ),
+            ),
+
+            const SizedBox(width: 13),
+
+            // Informasi bakat
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    item.namaBakat,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                      color: darkPurple,
+                    ),
+                  ),
+
+                  const SizedBox(height: 5),
+
+                  Text(
+                    item.kategori,
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: Colors.grey,
+                    ),
+                  ),
+
+                  const SizedBox(height: 9),
+
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: statusColor.withOpacity(0.15),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      item.status,
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w600,
+                        color: statusColor,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            const SizedBox(width: 5),
+
+            const Icon(
+              Icons.chevron_right_rounded,
+              color: purple,
+              size: 23,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ------------------------------------------------------------------
+  // WIDGET FILTER KATEGORI
+  // ------------------------------------------------------------------
+
+  Widget _buildKategori() {
+    return SizedBox(
+      height: 39,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: _kategori.length,
+        separatorBuilder: (context, index) {
+          return const SizedBox(width: 8);
+        },
+        itemBuilder: (context, index) {
+          final kategori = _kategori[index];
+          final selected = _kategoriTerpilih == kategori;
+
+          return GestureDetector(
+            onTap: () {
+              setState(() {
+                _kategoriTerpilih = kategori;
+              });
+            },
+            child: Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 17,
+                vertical: 9,
+              ),
+              decoration: BoxDecoration(
+                color: selected ? purple : Colors.white,
+                borderRadius: BorderRadius.circular(25),
+                border: Border.all(
+                  color: selected ? purple : lightPurple,
+                ),
+              ),
+              child: Text(
+                kategori,
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: selected ? Colors.white : darkPurple,
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  // ------------------------------------------------------------------
+  // WIDGET KETIKA DATA KOSONG
+  // ------------------------------------------------------------------
+
+  Widget _emptyState() {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 55),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.auto_awesome_outlined,
+              size: 55,
+              color: purple.withOpacity(0.6),
+            ),
+
+            const SizedBox(height: 14),
+
+            const Text(
+              'Belum Ada Bakat',
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.bold,
+                color: darkPurple,
+              ),
+            ),
+
+            const SizedBox(height: 7),
+
+            const Text(
+              'Silakan tambahkan bakat yang kamu miliki.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 11,
+                color: Colors.grey,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ------------------------------------------------------------------
+  // BUILD HALAMAN UTAMA
+  // ------------------------------------------------------------------
 
   @override
   Widget build(BuildContext context) {
@@ -292,460 +586,215 @@ class _DaftarBakatPageState extends State<DaftarBakatPage> {
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new, size: 17, color: darkColor),
-          onPressed: () => Navigator.pop(context),
-        ),
+        centerTitle: false,
         title: const Text(
           'Daftar Bakat',
-          style: TextStyle(color: darkColor, fontWeight: FontWeight.bold, fontSize: 15),
-        ),
-        centerTitle: true,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.add_circle_outline, color: primaryColor),
-            onPressed: _bukaTambahBakat,
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.bold,
+            color: darkPurple,
           ),
-        ],
+        ),
+        iconTheme: const IconThemeData(
+          color: darkPurple,
+        ),
       ),
 
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // FILTER KATEGORI
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-            child: Row(
-              children: List.generate(
-                categories.length,
-                (index) {
-                  final selected = _selectedCategoryIndex == index;
-                  return Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 3),
-                      child: GestureDetector(
-                        onTap: () {
-                          setState(() {
-                            _selectedCategoryIndex = index;
-                            _currentPage = 1;
-                          });
-                        },
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(vertical: 9),
-                          decoration: BoxDecoration(
-                            color: selected ? primaryColor : const Color(0xFFEDEBFF),
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: Text(
-                            categories[index],
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: 9,
-                              fontWeight: FontWeight.w600,
-                              color: selected ? Colors.white : darkColor,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ),
-          ),
-
-          // SEARCH & SORT BAR
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-            child: Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    onChanged: (v) {
-                      setState(() {
-                        _searchQuery = v;
-                        _currentPage = 1;
-                      });
-                    },
-                    decoration: InputDecoration(
-                      hintText: 'Cari nama bakat...',
-                      hintStyle: const TextStyle(fontSize: 12),
-                      prefixIcon: const Icon(Icons.search, size: 20),
-                      filled: true,
-                      fillColor: Colors.white,
-                      contentPadding: const EdgeInsets.symmetric(vertical: 0),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: BorderSide(color: Colors.grey.shade300),
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: BorderSide(color: Colors.grey.shade300),
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Container(
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: Colors.grey.shade300),
-                  ),
-                  child: PopupMenuButton<String>(
-                    icon: const Icon(Icons.sort_rounded, color: primaryColor),
-                    tooltip: 'Urutkan Bakat',
-                    initialValue: _sortType,
-                    onSelected: (val) {
-                      setState(() {
-                        _sortType = val;
-                        _currentPage = 1;
-                      });
-                    },
-                    itemBuilder: (context) => [
-                      const PopupMenuItem(
-                        value: 'A-Z',
-                        child: Row(
-                          children: [
-                            Icon(Icons.arrow_downward_rounded, size: 18),
-                            SizedBox(width: 8),
-                            Text('Bakat A - Z'),
-                          ],
-                        ),
-                      ),
-                      const PopupMenuItem(
-                        value: 'Z-A',
-                        child: Row(
-                          children: [
-                            Icon(Icons.arrow_upward_rounded, size: 18),
-                            SizedBox(width: 8),
-                            Text('Bakat Z - A'),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 18),
-            child: Text(
-              'Daftar Bakat',
-              style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: darkColor),
-            ),
-          ),
-
-          const SizedBox(height: 10),
-
-          // DATA SUPABASE
-          Expanded(
-            child: FutureBuilder<List<TalentItem>>(
-              future: _talentsFuture,
-              builder: (context, snapshot) {
-                if (snapshot.connectionState == ConnectionState.waiting) {
-                  return const Center(
-                    child: CircularProgressIndicator(color: primaryColor),
-                  );
-                }
-
-                if (snapshot.hasError) {
-                  return _errorWidget(snapshot.error.toString());
-                }
-
-                final talents = snapshot.data ?? [];
-                final displayedTalents = _filterTalents(talents);
-
-                if (talents.isEmpty) {
-                  return _emptyWidget('Belum ada data bakat di database.');
-                }
-
-                if (displayedTalents.isEmpty) {
-                  return _emptyWidget('Bakat tidak ditemukan.');
-                }
-
-                // PAGINATION SLICE
-                final int totalItems = displayedTalents.length;
-                final int totalPages = (totalItems / _itemsPerPage).ceil().clamp(1, 9999);
-                if (_currentPage > totalPages) {
-                  _currentPage = totalPages;
-                }
-                final int startIndex = (_currentPage - 1) * _itemsPerPage;
-                final int endIndex = (startIndex + _itemsPerPage > totalItems)
-                    ? totalItems
-                    : startIndex + _itemsPerPage;
-                final paginatedList = (startIndex < totalItems)
-                    ? displayedTalents.sublist(startIndex, endIndex)
-                    : <TalentItem>[];
-
-                return RefreshIndicator(
-                  onRefresh: _refreshData,
-                  color: primaryColor,
-                  child: ListView.builder(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    itemCount: paginatedList.length,
-                    itemBuilder: (context, index) {
-                      return _buildTalentItem(paginatedList[index]);
-                    },
-                  ),
-                );
-              },
-            ),
-          ),
-
-          // BAR NAVIGASI PAGINATION
-          FutureBuilder<List<TalentItem>>(
-            future: _talentsFuture,
-            builder: (context, snapshot) {
-              if (!snapshot.hasData || snapshot.data!.isEmpty) {
-                return const SizedBox.shrink();
-              }
-              final displayed = _filterTalents(snapshot.data!);
-              final count = displayed.length;
-              final totalP = (count / _itemsPerPage).ceil().clamp(1, 9999);
-              if (totalP <= 1) return const SizedBox.shrink();
-
-              return Container(
-                margin: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: Colors.grey.shade300),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      body: RefreshIndicator(
+        color: purple,
+        onRefresh: _loadData,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            return SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              child: Padding(
+                padding: const EdgeInsets.all(18),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'Hal $_currentPage dari $totalP ($count bakat)',
-                      style: const TextStyle(fontSize: 12, color: Colors.black87),
+                    // Judul halaman
+                    const Text(
+                      'Kenali Potensimu!',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                        color: darkPurple,
+                      ),
                     ),
-                    Row(
-                      children: [
-                        IconButton(
-                          icon: const Icon(Icons.chevron_left, size: 20),
-                          onPressed: _currentPage > 1
-                              ? () => setState(() => _currentPage--)
-                              : null,
+
+                    const SizedBox(height: 6),
+
+                    const Text(
+                      'Lihat dan pantau perkembangan bakat yang '
+                      'telah kamu ajukan.',
+                      style: TextStyle(
+                        fontSize: 12,
+                        height: 1.5,
+                        color: Colors.grey,
+                      ),
+                    ),
+
+                    const SizedBox(height: 20),
+
+                    // Kolom pencarian
+                    TextField(
+                      controller: _searchController,
+                      onChanged: (value) {
+                        setState(() {});
+                      },
+                      decoration: InputDecoration(
+                        hintText: 'Cari bakat...',
+                        hintStyle: const TextStyle(fontSize: 12),
+                        prefixIcon: const Icon(
+                          Icons.search,
+                          color: purple,
+                          size: 20,
                         ),
-                        IconButton(
-                          icon: const Icon(Icons.chevron_right, size: 20),
-                          onPressed: _currentPage < totalP
-                              ? () => setState(() => _currentPage++)
-                              : null,
+                        filled: true,
+                        fillColor: Colors.white,
+                        contentPadding: const EdgeInsets.symmetric(
+                          vertical: 12,
+                        ),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: BorderSide.none,
+                        ),
+                      ),
+                    ),
+
+                    const SizedBox(height: 20),
+
+                    // Filter kategori
+                    const Text(
+                      'Kategori Bakat',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.bold,
+                        color: darkPurple,
+                      ),
+                    ),
+
+                    const SizedBox(height: 12),
+
+                    _buildKategori(),
+
+                    const SizedBox(height: 22),
+
+                    // Judul daftar
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          'Bakat Saya',
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.bold,
+                            color: darkPurple,
+                          ),
+                        ),
+
+                        Text(
+                          '${_filteredBakat.length} Bakat',
+                          style: const TextStyle(
+                            fontSize: 11,
+                            color: Colors.grey,
+                          ),
                         ),
                       ],
                     ),
-                  ],
-                ),
-              );
-            },
-          ),
-        ],
-      ),
 
-      bottomNavigationBar: BottomNavigationBar(
-        currentIndex: 1,
-        type: BottomNavigationBarType.fixed,
-        backgroundColor: Colors.white,
-        selectedItemColor: primaryColor,
-        unselectedItemColor: Colors.grey,
-        selectedFontSize: 9,
-        unselectedFontSize: 9,
-        onTap: (index) {
-          if (index == 0) {
-            Navigator.pushReplacementNamed(context, '/dashboard_siswa');
-          } else if (index == 2) {
-            Navigator.pushNamed(context, '/detail_jadwal_siswa');
-          } else if (index == 3) {
-            Navigator.pushNamed(context, '/profil_siswa');
-          }
-        },
-        items: const [
-          BottomNavigationBarItem(
-            icon: Icon(Icons.home_outlined),
-            activeIcon: Icon(Icons.home),
-            label: 'Beranda',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.description_outlined),
-            activeIcon: Icon(Icons.description),
-            label: 'Bakat',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.chat_bubble_outline),
-            activeIcon: Icon(Icons.chat_bubble),
-            label: 'Detail',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.person_outline),
-            activeIcon: Icon(Icons.person),
-            label: 'Profil',
-          ),
-        ],
-      ),
-    );
-  }
+                    const SizedBox(height: 14),
 
-  Widget _errorWidget(String error) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Icon(Icons.cloud_off_outlined, size: 38, color: Colors.red),
-            const SizedBox(height: 10),
-            const Text(
-              'Gagal mengambil data bakat',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: darkColor),
-            ),
-            const SizedBox(height: 7),
-            Text(
-              error,
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 9, color: Colors.grey),
-            ),
-            const SizedBox(height: 12),
-            ElevatedButton(
-              onPressed: _refreshData,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: primaryColor,
-                foregroundColor: Colors.white,
-              ),
-              child: const Text('Coba Lagi'),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+                    // Kondisi loading, error, kosong, atau data
+                    if (_isLoading)
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 55),
+                        child: Center(
+                          child: CircularProgressIndicator(
+                            color: purple,
+                          ),
+                        ),
+                      )
+                    else if (_errorMessage != null)
+                      Center(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            vertical: 40,
+                          ),
+                          child: Column(
+                            children: [
+                              const Icon(
+                                Icons.error_outline,
+                                color: Colors.red,
+                                size: 40,
+                              ),
 
-  Widget _emptyWidget(String message) {
-    return RefreshIndicator(
-      color: primaryColor,
-      onRefresh: _refreshData,
-      child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        children: [
-          const SizedBox(height: 120),
-          const Icon(Icons.folder_open_outlined, size: 45, color: Colors.grey),
-          const SizedBox(height: 10),
-          Center(
-            child: Text(
-              message,
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 10, color: Colors.grey),
-            ),
-          ),
-          const SizedBox(height: 12),
-          Center(
-            child: TextButton.icon(
-              onPressed: _bukaTambahBakat,
-              icon: const Icon(Icons.add, size: 16),
-              label: const Text('Tambah Bakat', style: TextStyle(fontSize: 10)),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+                              const SizedBox(height: 10),
 
-  Widget _buildTalentItem(TalentItem talent) {
-    final warnaStatus = _getStatusColor(talent.status);
-    final backgroundStatus = _getStatusBackground(talent.status);
+                              Text(
+                                _errorMessage!,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: Colors.red,
+                                ),
+                              ),
 
-    return InkWell(
-      borderRadius: BorderRadius.circular(15),
-      onTap: () => _bukaDetailBakat(talent),
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 12),
-        padding: const EdgeInsets.all(11),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(15),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.04),
-              blurRadius: 8,
-              offset: const Offset(0, 3),
-            ),
-          ],
-        ),
-        child: Row(
-          children: [
-            ClipOval(
-              child: talent.gambar.isNotEmpty
-                  ? Image.asset(
-                      talent.gambar,
-                      width: 52,
-                      height: 52,
-                      fit: BoxFit.cover,
-                      errorBuilder: (context, error, stackTrace) {
-                        return _gambarDefault();
-                      },
-                    )
-                  : _gambarDefault(),
-            ),
-            const SizedBox(width: 11),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    talent.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                      color: darkColor,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    talent.category,
-                    style: TextStyle(fontSize: 9, color: Colors.grey.shade600),
-                  ),
-                  const SizedBox(height: 5),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: backgroundStatus,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Text(
-                      talent.status,
-                      style: TextStyle(
-                        fontSize: 8,
-                        fontWeight: FontWeight.w600,
-                        color: warnaStatus,
+                              const SizedBox(height: 12),
+
+                              ElevatedButton(
+                                onPressed: _loadData,
+                                child: const Text('Coba Lagi'),
+                              ),
+                            ],
+                          ),
+                        ),
+                      )
+                    else if (_filteredBakat.isEmpty)
+                      _emptyState()
+                    else
+                      ..._filteredBakat.map(
+                        (item) => _buildTalentCard(item),
+                      ),
+
+                    const SizedBox(height: 20),
+
+                    // Tombol tambah bakat
+                    SizedBox(
+                      width: double.infinity,
+                      height: 46,
+                      child: ElevatedButton.icon(
+                        onPressed: _openTambahBakat,
+                        icon: const Icon(
+                          Icons.add_circle_outline,
+                          size: 19,
+                        ),
+                        label: const Text(
+                          'Tambah Bakat',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: purple,
+                          foregroundColor: Colors.white,
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
                       ),
                     ),
-                  ),
-                ],
+
+                    const SizedBox(height: 15),
+                  ],
+                ),
               ),
-            ),
-            const Icon(Icons.chevron_right, size: 17, color: darkColor),
-          ],
+            );
+          },
         ),
       ),
-    );
-  }
-
-  Widget _gambarDefault() {
-    return Container(
-      width: 52,
-      height: 52,
-      decoration: const BoxDecoration(
-        color: Color(0xFFEDEBFF),
-        shape: BoxShape.circle,
-      ),
-      child: const Icon(Icons.image_outlined, color: primaryColor, size: 24),
     );
   }
 }
