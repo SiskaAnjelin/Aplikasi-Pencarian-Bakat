@@ -102,23 +102,54 @@ class _DetailJadwalPageState extends State<DetailJadwalPage> {
       // MENGAMBIL JADWAL BERDASARKAN ROLE
       // ==========================================
 
-      var query = supabase
-          .from('jadwal_kegiatan')
-          .select();
+      List<dynamic> response = [];
 
-      if (role == 'guru') {
-        // Guru hanya melihat jadwal yang ditugaskan kepadanya.
-        query = query.eq('id_guru', idRole);
+      try {
+        var query = supabase.from('jadwal_kegiatan').select();
+
+        if (role == 'guru') {
+          query = query.eq('id_guru', idRole);
+        }
+
+        final res = await query.order('tanggal', ascending: true);
+        response = List<dynamic>.from(res);
+      } catch (e) {
+        debugPrint('Error query jadwal_kegiatan: $e');
       }
 
-      // Siswa dan admin melihat seluruh jadwal.
-      // id_siswa pada jadwal masih NULL,
-      // sehingga siswa tidak menggunakan filter id_siswa.
+      // Jika role adalah siswa dan di jadwal_kegiatan belum ada data khusus,
+      // ambil riwayat pengajuan bakat siswa agar halaman tidak kosong
+      if (response.isEmpty && role == 'siswa') {
+        try {
+          final pengajuan = await supabase
+              .from('pengajuan_bakat')
+              .select(
+                'id_pengajuan, status, tanggal_pengajuan, deskripsi, '
+                'bakat:id_bakat(id_bakat, nama_bakat, kategori)',
+              )
+              .eq('id_siswa', idRole)
+              .order('tanggal_pengajuan', ascending: false);
 
-      final response = await query.order(
-        'tanggal',
-        ascending: true,
-      );
+          for (final p in pengajuan) {
+            final b = p['bakat'] as Map<String, dynamic>? ?? {};
+            response.add({
+              'id_jadwal': p['id_pengajuan'],
+              'nama_kegiatan': 'Pengujian Bakat: ${b['nama_bakat'] ?? 'Bakat'}',
+              'tanggal': p['tanggal_pengajuan'],
+              'waktu': '08:00 - Selesai',
+              'tempat': 'Ruang Uji Bakat',
+              'status': p['status'] ?? 'Menunggu',
+              'deskripsi_kegiatan': p['deskripsi'] ?? 'Pengajuan pengujian bakat siswa',
+              'id_bakat': b['id_bakat'],
+              'nama_bakat': b['nama_bakat'] ?? 'Bakat',
+              'kategori_bakat': b['kategori'] ?? 'Umum',
+              'nama_guru': 'Guru Juri',
+            });
+          }
+        } catch (e) {
+          debugPrint('Error fallback pengajuan_bakat: $e');
+        }
+      }
 
       final jadwalList =
           List<Map<String, dynamic>>.from(response);
@@ -149,14 +180,20 @@ class _DetailJadwalPageState extends State<DetailJadwalPage> {
       // ==========================================
 
       if (guruIds.isNotEmpty) {
-        final guruResponse = await supabase
-            .from('guru')
-            .select('id_guru, nama_guru')
-            .inFilter('id_guru', guruIds);
+        try {
+          final guruResponse = await supabase
+              .from('guru')
+              .select()
+              .inFilter('id_guru', guruIds);
 
-        for (final item in guruResponse) {
-          guruMap[item['id_guru'].toString()] =
-              Map<String, dynamic>.from(item);
+          for (final item in guruResponse) {
+            final gId = (item['id_guru'] ?? item['id'] ?? '').toString();
+            if (gId.isNotEmpty) {
+              guruMap[gId] = Map<String, dynamic>.from(item);
+            }
+          }
+        } catch (e) {
+          debugPrint('Error ambil data guru: $e');
         }
       }
 
@@ -165,14 +202,18 @@ class _DetailJadwalPageState extends State<DetailJadwalPage> {
       // ==========================================
 
       if (bakatIds.isNotEmpty) {
-        final bakatResponse = await supabase
-            .from('bakat')
-            .select('id_bakat, nama_bakat, kategori')
-            .inFilter('id_bakat', bakatIds);
+        try {
+          final bakatResponse = await supabase
+              .from('bakat')
+              .select('id_bakat, nama_bakat, kategori')
+              .inFilter('id_bakat', bakatIds);
 
-        for (final item in bakatResponse) {
-          bakatMap[item['id_bakat'].toString()] =
-              Map<String, dynamic>.from(item);
+          for (final item in bakatResponse) {
+            bakatMap[item['id_bakat'].toString()] =
+                Map<String, dynamic>.from(item);
+          }
+        } catch (e) {
+          debugPrint('Error ambil data bakat: $e');
         }
       }
 
@@ -189,9 +230,9 @@ class _DetailJadwalPageState extends State<DetailJadwalPage> {
 
         return {
           ...item,
-          'nama_guru': dataGuru?['nama_guru'] ?? '-',
-          'nama_bakat': dataBakat?['nama_bakat'] ?? '-',
-          'kategori_bakat': dataBakat?['kategori'] ?? '-',
+          'nama_guru': item['nama_guru'] ?? dataGuru?['nama_guru'] ?? '-',
+          'nama_bakat': item['nama_bakat'] ?? dataBakat?['nama_bakat'] ?? '-',
+          'kategori_bakat': item['kategori_bakat'] ?? dataBakat?['kategori'] ?? '-',
         };
       }).toList();
 
@@ -234,6 +275,9 @@ class _DetailJadwalPageState extends State<DetailJadwalPage> {
           'aktif',
           'terdaftar',
           'disetujui',
+          'menunggu',
+          'pending',
+          'proses',
         ].contains(status);
       }
 
