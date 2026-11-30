@@ -52,10 +52,92 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
     }
 
     try {
-      // Ambil seluruh pengajuan tanpa filter kategori guru.
+      // 1. Ambil bidang keahlian guru yang login
+      final dataGuru = await supabase
+          .from('guru')
+          .select('deskripsi')
+          .eq('user_id', user.id)
+          .maybeSingle();
+
+      final String deskripsiGuru =
+          (dataGuru?['deskripsi'] ?? '').toString().toLowerCase().trim();
+      final List<String> listKeahlian = deskripsiGuru.isEmpty
+          ? []
+          : deskripsiGuru
+              .split(',')
+              .map((e) => e.trim().toLowerCase())
+              .where((e) => e.isNotEmpty)
+              .toList();
+
+      // Fungsi filter kecocokan bakat dengan bidang keahlian guru
+      bool isCocok(String namaBakat, String kategori) {
+        if (listKeahlian.isEmpty) return true; // jika belum pilih, tampilkan semua
+        final namaLower = namaBakat.toLowerCase();
+        final katLower = kategori.toLowerCase();
+
+        for (final k in listKeahlian) {
+          if (katLower.contains(k) ||
+              k.contains(katLower) ||
+              namaLower.contains(k) ||
+              k.contains(namaLower)) {
+            return true;
+          }
+          if (k.contains('seni')) {
+            if (katLower.contains('seni') ||
+                katLower.contains('musik') ||
+                namaLower.contains('nyanyi') ||
+                namaLower.contains('tari') ||
+                namaLower.contains('menari') ||
+                namaLower.contains('gambar') ||
+                namaLower.contains('lukis') ||
+                namaLower.contains('alat musik') ||
+                namaLower.contains('dance') ||
+                namaLower.contains('teater') ||
+                namaLower.contains('desain')) {
+              return true;
+            }
+          }
+          if (k.contains('sains') || k.contains('ipa')) {
+            if (katLower.contains('sains') ||
+                katLower.contains('ipa') ||
+                namaLower.contains('kimia') ||
+                namaLower.contains('biologi') ||
+                namaLower.contains('fisika') ||
+                namaLower.contains('karya ilmiah')) {
+              return true;
+            }
+          }
+          if (k.contains('teknologi') ||
+              k.contains('komputer') ||
+              k.contains('it')) {
+            if (katLower.contains('teknologi') ||
+                namaLower.contains('web') ||
+                namaLower.contains('coding') ||
+                namaLower.contains('rpl')) {
+              return true;
+            }
+          }
+          if (k.contains('matematika')) {
+            if (katLower.contains('matematika') ||
+                namaLower.contains('matematika')) {
+              return true;
+            }
+          }
+          if (k.contains('bahasa')) {
+            if (katLower.contains('bahasa') ||
+                namaLower.contains('mandarin') ||
+                namaLower.contains('inggris')) {
+              return true;
+            }
+          }
+        }
+        return false;
+      }
+
+      // Ambil pengajuan bakat dengan kategori
       final pengajuan = await supabase
           .from('pengajuan_bakat')
-          .select('id_siswa, bakat:id_bakat(nama_bakat)')
+          .select('id_siswa, bakat:id_bakat(nama_bakat, kategori)')
           .order('id_siswa');
 
       if (pengajuan.isEmpty) {
@@ -74,13 +156,17 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
 
         if (idSiswa == null || idSiswa.isEmpty) continue;
 
-        targetIdSiswaSet.add(idSiswa);
-
-        bakatPerSiswa.putIfAbsent(idSiswa, () => []);
-
         if (bakat != null) {
           final namaBakat =
               (bakat['nama_bakat'] ?? '').toString().trim();
+          final kategoriBakat =
+              (bakat['kategori'] ?? '').toString().trim();
+
+          // Filter: Hanya siswa yang memiliki bakat sesuai bidang keahlian guru
+          if (!isCocok(namaBakat, kategoriBakat)) continue;
+
+          targetIdSiswaSet.add(idSiswa);
+          bakatPerSiswa.putIfAbsent(idSiswa, () => []);
 
           if (namaBakat.isNotEmpty &&
               !bakatPerSiswa[idSiswa]!.contains(namaBakat)) {

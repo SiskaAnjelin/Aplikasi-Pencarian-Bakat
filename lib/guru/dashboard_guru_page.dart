@@ -57,15 +57,100 @@ class _DashboardGuruPageState extends State<DashboardGuruPage> {
 
   Future<Map<String, dynamic>> _ambilDataDashboard() async {
     final supabase = Supabase.instance.client;
+    final user = supabase.auth.currentUser;
 
     try {
+      // 1. Ambil bidang keahlian guru yang login
+      String deskripsiGuru = '';
+      if (user != null) {
+        final dataGuru = await supabase
+            .from('guru')
+            .select('deskripsi')
+            .eq('user_id', user.id)
+            .maybeSingle();
+        deskripsiGuru =
+            (dataGuru?['deskripsi'] ?? '').toString().toLowerCase().trim();
+      }
+
+      final List<String> listKeahlian = deskripsiGuru.isEmpty
+          ? []
+          : deskripsiGuru
+              .split(',')
+              .map((e) => e.trim().toLowerCase())
+              .where((e) => e.isNotEmpty)
+              .toList();
+
+      bool isCocok(String namaBakat, String kategori) {
+        if (listKeahlian.isEmpty) return true;
+        final namaLower = namaBakat.toLowerCase();
+        final katLower = kategori.toLowerCase();
+
+        for (final k in listKeahlian) {
+          if (katLower.contains(k) ||
+              k.contains(katLower) ||
+              namaLower.contains(k) ||
+              k.contains(namaLower)) {
+            return true;
+          }
+          if (k.contains('seni')) {
+            if (katLower.contains('seni') ||
+                katLower.contains('musik') ||
+                namaLower.contains('nyanyi') ||
+                namaLower.contains('tari') ||
+                namaLower.contains('menari') ||
+                namaLower.contains('gambar') ||
+                namaLower.contains('lukis') ||
+                namaLower.contains('alat musik') ||
+                namaLower.contains('dance') ||
+                namaLower.contains('teater') ||
+                namaLower.contains('desain')) {
+              return true;
+            }
+          }
+          if (k.contains('sains') || k.contains('ipa')) {
+            if (katLower.contains('sains') ||
+                katLower.contains('ipa') ||
+                namaLower.contains('kimia') ||
+                namaLower.contains('biologi') ||
+                namaLower.contains('fisika') ||
+                namaLower.contains('karya ilmiah')) {
+              return true;
+            }
+          }
+          if (k.contains('teknologi') ||
+              k.contains('komputer') ||
+              k.contains('it')) {
+            if (katLower.contains('teknologi') ||
+                namaLower.contains('web') ||
+                namaLower.contains('coding') ||
+                namaLower.contains('rpl')) {
+              return true;
+            }
+          }
+          if (k.contains('matematika')) {
+            if (katLower.contains('matematika') ||
+                namaLower.contains('matematika')) {
+              return true;
+            }
+          }
+          if (k.contains('bahasa')) {
+            if (katLower.contains('bahasa') ||
+                namaLower.contains('mandarin') ||
+                namaLower.contains('inggris')) {
+              return true;
+            }
+          }
+        }
+        return false;
+      }
+
       final dataSiswa = await supabase
           .from('siswa')
           .select('id_siswa, nama_siswa, kelas, foto_profil');
 
       final dataBakat = await supabase
           .from('bakat')
-          .select('id_bakat, nama_bakat');
+          .select('id_bakat, nama_bakat, kategori');
 
       final dataKegiatan = await supabase
           .from('jadwal_kegiatan')
@@ -91,6 +176,7 @@ class _DashboardGuruPageState extends State<DashboardGuruPage> {
       }
 
       final List<Map<String, dynamic>> potensiTerbaru = [];
+      final Set<String> idSiswaSesuaiKeahlian = {};
 
       for (final pengajuan in dataPengajuan) {
         final idSiswa = pengajuan['id_siswa']?.toString();
@@ -100,20 +186,30 @@ class _DashboardGuruPageState extends State<DashboardGuruPage> {
         final bakat = bakatMap[idBakat];
 
         if (siswa != null && bakat != null) {
-          potensiTerbaru.add({
-            'id_siswa': siswa['id_siswa'],
-            'nama_siswa': siswa['nama_siswa'] ?? '-',
-            'kelas': siswa['kelas'] ?? '-',
-            'foto_profil': siswa['foto_profil'],
-            'nama_bakat': bakat['nama_bakat'] ?? '-',
-          });
-        }
+          final namaBakat = (bakat['nama_bakat'] ?? '').toString();
+          final kategoriBakat = (bakat['kategori'] ?? '').toString();
 
-        if (potensiTerbaru.length == 3) break;
+          if (isCocok(namaBakat, kategoriBakat)) {
+            idSiswaSesuaiKeahlian.add(idSiswa ?? '');
+            if (potensiTerbaru.length < 3) {
+              potensiTerbaru.add({
+                'id_siswa': siswa['id_siswa'],
+                'nama_siswa': siswa['nama_siswa'] ?? '-',
+                'kelas': siswa['kelas'] ?? '-',
+                'foto_profil': siswa['foto_profil'],
+                'nama_bakat': namaBakat.isEmpty ? '-' : namaBakat,
+              });
+            }
+          }
+        }
       }
 
+      final totalSiswaTampil = listKeahlian.isEmpty
+          ? dataSiswa.length
+          : idSiswaSesuaiKeahlian.length;
+
       return {
-        'totalSiswa': dataSiswa.length,
+        'totalSiswa': totalSiswaTampil,
         'totalBakat': dataBakat.length,
         'totalKegiatan': dataKegiatan.length,
         'potensiTerbaru': potensiTerbaru,

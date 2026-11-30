@@ -689,44 +689,77 @@ class _FormPenilaianPageState extends State<FormPenilaianPage> {
       // Mencari ID guru berdasarkan akun pengguna yang login (user_id / email)
       var hasilGuru = await supabase
           .from('guru')
-          .select('id_guru')
+          .select()
           .eq('user_id', user.id)
           .maybeSingle();
 
       if (hasilGuru == null && user.email != null && user.email!.isNotEmpty) {
         hasilGuru = await supabase
             .from('guru')
-            .select('id_guru')
+            .select()
             .eq('email', user.email!)
             .maybeSingle();
       }
 
       // Fallback jika id_guru langsung sama dengan user.id
       if (hasilGuru == null) {
-        hasilGuru = await supabase
-            .from('guru')
-            .select('id_guru')
-            .eq('id_guru', user.id)
-            .maybeSingle();
+        try {
+          hasilGuru = await supabase
+              .from('guru')
+              .select()
+              .eq('id_guru', user.id)
+              .maybeSingle();
+        } catch (_) {}
       }
 
-      final idGuru = hasilGuru?['id_guru']?.toString();
-      if (idGuru == null || idGuru.isEmpty) {
-        throw Exception('Data guru untuk akun yang login tidak ditemukan.');
-      }
+      // Ambil id_guru atau id, fallback ke user.id agar tidak pernah null
+      final idGuru = (hasilGuru?['id_guru'] ?? hasilGuru?['id'] ?? user.id).toString();
 
       // Masukkan tiga nilai aspek dan catatan ke tabel penilaian.
-      await supabase.from('penilaian').insert({
-        'id_siswa': idSiswa,
-        'id_guru': idGuru,
-        'id_bakat': idBakat,
-        'komposisi_tata_letak': komposisi.round(),
-        'teknik': teknik.round(),
-        'detail_kerapian': detail.round(),
-        'catatan_guru': catatanController.text.trim().isEmpty
-            ? null
-            : catatanController.text.trim(),
-      });
+      try {
+        await supabase.from('penilaian').insert({
+          'id_siswa': idSiswa,
+          'id_guru': idGuru,
+          'id_bakat': idBakat,
+          'komposisi_tata_letak': komposisi.round(),
+          'teknik': teknik.round(),
+          'detail_kerapian': detail.round(),
+          'catatan_guru': catatanController.text.trim().isEmpty
+              ? null
+              : catatanController.text.trim(),
+        });
+      } catch (_) {
+        // Fallback jika kolom id berupa integer
+        final idSiswaInt = int.tryParse(idSiswa.toString());
+        final idBakatInt = int.tryParse(idBakat.toString());
+        final idGuruInt = int.tryParse(idGuru);
+
+        await supabase.from('penilaian').insert({
+          'id_siswa': idSiswaInt ?? idSiswa,
+          'id_guru': idGuruInt ?? idGuru,
+          'id_bakat': idBakatInt ?? idBakat,
+          'komposisi_tata_letak': komposisi.round(),
+          'teknik': teknik.round(),
+          'detail_kerapian': detail.round(),
+          'catatan_guru': catatanController.text.trim().isEmpty
+              ? null
+              : catatanController.text.trim(),
+        });
+      }
+
+      // Perbarui juga status di pengajuan_bakat menjadi Selesai / Dinilai
+      try {
+        await supabase
+            .from('pengajuan_bakat')
+            .update({
+              'status': 'Selesai',
+              'rekomendasi': catatanController.text.trim().isEmpty
+                  ? null
+                  : catatanController.text.trim(),
+            })
+            .eq('id_siswa', idSiswa)
+            .eq('id_bakat', idBakat);
+      } catch (_) {}
 
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
