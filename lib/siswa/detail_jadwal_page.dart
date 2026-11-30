@@ -19,6 +19,7 @@ class _DetailJadwalPageState extends State<DetailJadwalPage> {
 
   static const Color purple = Color(0xFF6C5CFF);
   static const Color lightPurple = Color(0xFFDCD8FF);
+  static const Color borderColor = Color(0xFF8580A9);
   static const Color darkPurple = Color(0xFF29264F);
 
   bool isLoading = true;
@@ -34,7 +35,7 @@ class _DetailJadwalPageState extends State<DetailJadwalPage> {
   }
 
   // =========================================
-  // AMBIL DETAIL JADWAL
+  // AMBIL DETAIL JADWAL DARI SUPABASE
   // =========================================
 
   Future<void> _ambilDetailJadwal() async {
@@ -175,7 +176,7 @@ class _DetailJadwalPageState extends State<DetailJadwalPage> {
   }
 
   // =========================================
-  // STATUS
+  // WARNA STATUS
   // =========================================
 
   Color _warnaStatus(String status) {
@@ -217,25 +218,25 @@ class _DetailJadwalPageState extends State<DetailJadwalPage> {
   }
 
   // =========================================
-  // INFORMASI JADWAL
+  // INFO JADWAL
   // =========================================
 
   Widget _infoRow(IconData icon, String value) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 7),
+      padding: const EdgeInsets.only(bottom: 6),
       child: Row(
         children: [
           Icon(
             icon,
-            size: 15,
+            size: 13,
             color: Colors.grey.shade600,
           ),
-          const SizedBox(width: 7),
+          const SizedBox(width: 6),
           Expanded(
             child: Text(
               value.isEmpty ? '-' : value,
               style: const TextStyle(
-                fontSize: 11,
+                fontSize: 10,
                 color: Colors.black54,
               ),
             ),
@@ -267,12 +268,12 @@ class _DetailJadwalPageState extends State<DetailJadwalPage> {
       decoration: BoxDecoration(
         color: Colors.white,
         border: Border.all(
-          color: const Color(0xFF8580A9),
+          color: borderColor,
+          width: 0.9,
         ),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Container(
             width: 58,
@@ -287,7 +288,7 @@ class _DetailJadwalPageState extends State<DetailJadwalPage> {
                 Text(
                   _hari(tanggal),
                   style: const TextStyle(
-                    fontSize: 19,
+                    fontSize: 18,
                     fontWeight: FontWeight.bold,
                     color: darkPurple,
                   ),
@@ -309,25 +310,34 @@ class _DetailJadwalPageState extends State<DetailJadwalPage> {
               ],
             ),
           ),
-          const SizedBox(width: 10),
+
+          const SizedBox(width: 9),
+
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Text(
                   namaKegiatan,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontSize: 13,
+                    fontSize: 12,
                     fontWeight: FontWeight.bold,
                     color: Colors.black,
                   ),
                 ),
-                const SizedBox(height: 8),
+
+                const SizedBox(height: 7),
+
                 _infoRow(Icons.access_time, waktu),
+
                 _infoRow(
                   Icons.calendar_today_outlined,
                   _tanggalLengkap(tanggal),
                 ),
+
                 _infoRow(
                   Icons.location_on_outlined,
                   tempat,
@@ -347,11 +357,15 @@ class _DetailJadwalPageState extends State<DetailJadwalPage> {
   Widget _kartuGuru() {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(9),
+      padding: const EdgeInsets.symmetric(
+        horizontal: 9,
+        vertical: 7,
+      ),
       decoration: BoxDecoration(
         color: Colors.white,
         border: Border.all(
-          color: const Color(0xFF8580A9),
+          color: borderColor,
+          width: 0.9,
         ),
         borderRadius: BorderRadius.circular(9),
       ),
@@ -366,7 +380,9 @@ class _DetailJadwalPageState extends State<DetailJadwalPage> {
               size: 21,
             ),
           ),
+
           const SizedBox(width: 11),
+
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -374,16 +390,18 @@ class _DetailJadwalPageState extends State<DetailJadwalPage> {
                 Text(
                   namaGuru,
                   style: const TextStyle(
-                    fontSize: 12,
+                    fontSize: 11,
                     fontWeight: FontWeight.bold,
                     color: Colors.black,
                   ),
                 ),
-                const SizedBox(height: 3),
+
+                const SizedBox(height: 2),
+
                 Text(
                   informasiGuru,
                   style: const TextStyle(
-                    fontSize: 10,
+                    fontSize: 9,
                     color: Colors.black87,
                   ),
                 ),
@@ -405,21 +423,38 @@ class _DetailJadwalPageState extends State<DetailJadwalPage> {
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(11),
       decoration: BoxDecoration(
         color: Colors.white,
         border: Border.all(
-          color: const Color(0xFF8580A9),
+          color: borderColor,
+          width: 0.9,
         ),
         borderRadius: BorderRadius.circular(9),
       ),
-      child: Text(
-        deskripsi.isEmpty ? '-' : deskripsi,
-        style: const TextStyle(
-          fontSize: 11,
-          height: 1.5,
-          color: Colors.black87,
-        ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Deskripsi Kegiatan',
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.bold,
+              color: Colors.black,
+            ),
+          ),
+
+          const SizedBox(height: 8),
+
+          Text(
+            deskripsi.isEmpty ? '-' : deskripsi,
+            style: const TextStyle(
+              fontSize: 10,
+              height: 1.5,
+              color: Colors.black87,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -437,7 +472,7 @@ class _DetailJadwalPageState extends State<DetailJadwalPage> {
       child: Container(
         padding: const EdgeInsets.symmetric(
           horizontal: 20,
-          vertical: 7,
+          vertical: 6,
         ),
         decoration: BoxDecoration(
           color: _warnaStatus(status),
@@ -446,7 +481,7 @@ class _DetailJadwalPageState extends State<DetailJadwalPage> {
         child: Text(
           status,
           style: TextStyle(
-            fontSize: 11,
+            fontSize: 10,
             fontWeight: FontWeight.w600,
             color: _warnaTeksStatus(status),
           ),
@@ -465,7 +500,9 @@ class _DetailJadwalPageState extends State<DetailJadwalPage> {
       onRefresh: _ambilDetailJadwal,
       child: SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(20, 25, 20, 30),
+        padding: const EdgeInsets.fromLTRB(
+          15, 25, 15, 30,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -473,62 +510,46 @@ class _DetailJadwalPageState extends State<DetailJadwalPage> {
 
             const SizedBox(height: 10),
 
-            const Text(
-              'Guru Juri',
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-                color: darkPurple,
+            const Padding(
+              padding: EdgeInsets.only(left: 4),
+              child: Text(
+                'Guru Juri',
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.black,
+                ),
               ),
             ),
 
-            const SizedBox(height: 10),
+            const SizedBox(height: 9),
 
             _kartuGuru(),
 
             const SizedBox(height: 25),
 
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                border: Border.all(
-                  color: const Color(0xFF8580A9),
+            _kartuDeskripsi(),
+
+            const SizedBox(height: 11),
+
+            const Padding(
+              padding: EdgeInsets.only(left: 4),
+              child: Text(
+                'Status',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.black,
                 ),
-                borderRadius: BorderRadius.circular(9),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Deskripsi Kegiatan',
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.black,
-                    ),
-                  ),
-                  const SizedBox(height: 9),
-                  _kartuDeskripsi(),
-                ],
               ),
             ),
 
-            const SizedBox(height: 12),
+            const SizedBox(height: 11),
 
-            const Text(
-              'Status',
-              style: TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.bold,
-                color: darkPurple,
-              ),
+            Padding(
+              padding: const EdgeInsets.only(left: 8),
+              child: _kartuStatus(),
             ),
-
-            const SizedBox(height: 12),
-
-            _kartuStatus(),
           ],
         ),
       ),
@@ -548,7 +569,7 @@ class _DetailJadwalPageState extends State<DetailJadwalPage> {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(
-                15, 12, 15, 10,
+                15, 12, 15, 8,
               ),
               child: Row(
                 children: [
@@ -559,13 +580,16 @@ class _DetailJadwalPageState extends State<DetailJadwalPage> {
                     icon: const Icon(
                       Icons.arrow_back,
                       color: Colors.black,
+                      size: 21,
                     ),
                   ),
-                  const SizedBox(width: 3),
+
+                  const SizedBox(width: 1),
+
                   const Text(
                     'Detail Jadwal',
                     style: TextStyle(
-                      fontSize: 17,
+                      fontSize: 16,
                       fontWeight: FontWeight.bold,
                       color: Colors.black,
                     ),
@@ -593,12 +617,16 @@ class _DetailJadwalPageState extends State<DetailJadwalPage> {
                                   color: Colors.red,
                                   size: 45,
                                 ),
+
                                 const SizedBox(height: 12),
+
                                 Text(
                                   errorMessage,
                                   textAlign: TextAlign.center,
                                 ),
+
                                 const SizedBox(height: 12),
+
                                 ElevatedButton(
                                   onPressed: _ambilDetailJadwal,
                                   child: const Text('Coba Lagi'),
