@@ -224,6 +224,32 @@ class _DetailBakatPageState extends State<DetailBakatPage> {
   }
 
   // ==========================================
+  // PEMETAAN FOTO BAKAT DARI ASSETS
+  // ==========================================
+
+  String pilihGambar(String nama) {
+    final key = nama.trim().toLowerCase();
+
+    if (key.contains('gambar') || key.contains('lukis')) return 'assets/images/menggambar.jpg';
+    if (key.contains('nyanyi') || key.contains('vokal') || key.contains('musik')) return 'assets/images/menyanyi.jpg';
+    if (key.contains('tari') || key.contains('menari')) return 'assets/images/menari.jpeg';
+    if (key.contains('dance')) return 'assets/images/dance.jpeg';
+    if (key.contains('desain')) return 'assets/images/desain grafis.jpeg';
+    if (key.contains('foto')) return 'assets/images/fotografi.jpeg';
+    if (key.contains('teater') || key.contains('drama') || key.contains('akting')) return 'assets/images/teater.jpeg';
+    if (key.contains('kimia')) return 'assets/images/kimia.jpeg';
+    if (key.contains('biologi')) return 'assets/images/biologi.jpeg';
+    if (key.contains('sains') || key.contains('ipa')) return 'assets/images/sains.jpeg';
+    if (key.contains('matematika')) return 'assets/images/matematika.jpg';
+    if (key.contains('web')) return 'assets/images/pengembangan web.jpg';
+    if (key.contains('coding') || key.contains('pemrograman') || key.contains('rpl')) return 'assets/images/coding.jpg';
+    if (key.contains('mandarin')) return 'assets/images/bahasa mandarin.jpeg';
+    if (key.contains('ilmiah') || key.contains('karya')) return 'assets/images/karya ilmiah.jpeg';
+
+    return 'assets/images/menggambar.jpg';
+  }
+
+  // ==========================================
   // COBA AMBIL DATA LAGI
   // ==========================================
 
@@ -407,19 +433,25 @@ class _DetailBakatPageState extends State<DetailBakatPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // ILUSTRASI BAKAT
-                Container(
-                  height: 180,
-                  width: double.infinity,
-                  decoration: BoxDecoration(
+                // FOTO DETAIL BAKAT (LEBAR KE SAMPING)
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(16),
+                  child: Container(
+                    height: 180,
+                    width: double.infinity,
                     color: const Color(0xFFEDEBFF),
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Center(
-                    child: Icon(
-                      pilihIcon(nama),
-                      size: 85,
-                      color: purple,
+                    child: Image.asset(
+                      pilihGambar(nama),
+                      fit: BoxFit.cover,
+                      width: double.infinity,
+                      height: 180,
+                      errorBuilder: (_, __, ___) => Center(
+                        child: Icon(
+                          pilihIcon(nama),
+                          size: 85,
+                          color: purple,
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -694,6 +726,8 @@ class _DetailBakatPageState extends State<DetailBakatPage> {
             Navigator.pushReplacementNamed(context, '/dashboard_siswa');
           } else if (index == 1) {
             Navigator.pushReplacementNamed(context, '/daftar_bakat');
+          } else if (index == 2) {
+            Navigator.pushReplacementNamed(context, '/detail_jadwal_siswa');
           } else if (index == 3) {
             Navigator.pushReplacementNamed(context, '/profil_siswa');
           }
@@ -710,9 +744,9 @@ class _DetailBakatPageState extends State<DetailBakatPage> {
             label: 'Cari Bakat',
           ),
           BottomNavigationBarItem(
-            icon: Icon(Icons.star_outline),
-            activeIcon: Icon(Icons.star),
-            label: 'Detail',
+            icon: Icon(Icons.history_rounded),
+            activeIcon: Icon(Icons.history_rounded),
+            label: 'Riwayat',
           ),
           BottomNavigationBarItem(
             icon: Icon(Icons.person_outline),

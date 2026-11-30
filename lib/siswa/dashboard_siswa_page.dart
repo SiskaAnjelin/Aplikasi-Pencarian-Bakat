@@ -527,6 +527,32 @@ class _DashboardSiswaPageState extends State<DashboardSiswaPage> {
   }
 
   // ==========================================================
+  // PEMETAAN FOTO BAKAT
+  // ==========================================================
+
+  String _getGambarBakat(String nama) {
+    final key = nama.trim().toLowerCase();
+
+    if (key.contains('gambar') || key.contains('lukis')) return 'assets/images/menggambar.jpg';
+    if (key.contains('nyanyi') || key.contains('vokal') || key.contains('musik')) return 'assets/images/menyanyi.jpg';
+    if (key.contains('tari') || key.contains('menari')) return 'assets/images/menari.jpeg';
+    if (key.contains('dance')) return 'assets/images/dance.jpeg';
+    if (key.contains('desain')) return 'assets/images/desain grafis.jpeg';
+    if (key.contains('foto')) return 'assets/images/fotografi.jpeg';
+    if (key.contains('teater') || key.contains('drama') || key.contains('akting')) return 'assets/images/teater.jpeg';
+    if (key.contains('kimia')) return 'assets/images/kimia.jpeg';
+    if (key.contains('biologi')) return 'assets/images/biologi.jpeg';
+    if (key.contains('sains') || key.contains('ipa')) return 'assets/images/sains.jpeg';
+    if (key.contains('matematika')) return 'assets/images/matematika.jpg';
+    if (key.contains('web')) return 'assets/images/pengembangan web.jpg';
+    if (key.contains('coding') || key.contains('pemrograman') || key.contains('rpl')) return 'assets/images/coding.jpg';
+    if (key.contains('mandarin')) return 'assets/images/bahasa mandarin.jpeg';
+    if (key.contains('ilmiah') || key.contains('karya')) return 'assets/images/karya ilmiah.jpeg';
+
+    return 'assets/images/menggambar.jpg';
+  }
+
+  // ==========================================================
   // KARTU BAKAT SAYA
   // ==========================================================
 
@@ -553,13 +579,22 @@ class _DashboardSiswaPageState extends State<DashboardSiswaPage> {
       ),
       child: Row(
         children: [
-          CircleAvatar(
-            radius: 21,
-            backgroundColor: warna.withOpacity(0.15),
-            child: Icon(
-              icon,
-              color: warna,
-              size: 21,
+          ClipRRect(
+            borderRadius: BorderRadius.circular(14),
+            child: Image.asset(
+              _getGambarBakat(nama),
+              width: 44,
+              height: 44,
+              fit: BoxFit.cover,
+              errorBuilder: (_, __, ___) => CircleAvatar(
+                radius: 22,
+                backgroundColor: warna.withOpacity(0.15),
+                child: Icon(
+                  icon,
+                  color: warna,
+                  size: 21,
+                ),
+              ),
             ),
           ),
           const SizedBox(width: 10),
