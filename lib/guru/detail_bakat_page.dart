@@ -1,8 +1,3 @@
-// ------------------------------------------------------------------
-// HALAMAN: DETAIL BAKAT SISWA (GURU JURI)
-// Menampilkan detail pengajuan bakat seorang siswa, nilai penilaian juri,
-// catatan rekomendasi, serta jadwal pengujian/kurasi bakat tersebut.
-// ------------------------------------------------------------------
 
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -22,7 +17,6 @@ class DetailBakatGuruPage extends StatefulWidget {
 
 class _DetailBakatGuruPageState
     extends State<DetailBakatGuruPage> {
-
   // Palet warna antarmuka guru
   static const Color purple = Color(0xFF6C5CFF);
   static const Color darkPurple = Color(0xFF202044);
@@ -31,7 +25,6 @@ class _DetailBakatGuruPageState
 
   final supabase = Supabase.instance.client;
 
-  // Penampung data gabungan profil siswa, bakat, dan jadwal
   late Future<Map<String, dynamic>> detailFuture;
 
   String _effectiveIdSiswa = '';
@@ -43,7 +36,7 @@ class _DetailBakatGuruPageState
     detailFuture = loadDetail();
   }
 
-  // Tangkap argumen id_siswa yang dikirim saat navigasi halaman
+  // Mengambil ID siswa dari argumen navigasi
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -67,9 +60,100 @@ class _DetailBakatGuruPageState
     }
   }
 
-  // ------------------------------------------------------------------
-  // 1. HELPER FILTER: Cek kesesuaian kategori bakat dengan keahlian guru
-  // ------------------------------------------------------------------
+  // ==========================================
+  // PEMETAAN FOTO BAKAT LOKAL
+  // ==========================================
+
+  String? getGambarBakat(String namaBakat) {
+    final nama = namaBakat
+        .toLowerCase()
+        .trim()
+        .replaceAll('_', ' ')
+        .replaceAll('-', ' ');
+
+    const gambarBakat = {
+      'bahasa mandarin':
+          'assets/images/bahasa_mandarin.jpeg',
+      'biologi':
+          'assets/images/biologi.jpeg',
+      'coding':
+          'assets/images/coding.jpg',
+      'dance':
+          'assets/images/dance.jpeg',
+      'desain grafis':
+          'assets/images/desain_grafis.jpeg',
+      'fotografi':
+          'assets/images/fotografi.jpeg',
+      'karya ilmiah':
+          'assets/images/karya_ilmiah.jpeg',
+      'kimia':
+          'assets/images/kimia.jpeg',
+      'matematika':
+          'assets/images/matematika.jpg',
+      'menari':
+          'assets/images/menari.jpeg',
+      'menggambar':
+          'assets/images/menggambar.jpg',
+      'menyanyi':
+          'assets/images/menyanyi.jpeg',
+      'sains':
+          'assets/images/sains.jpeg',
+      'teater':
+          'assets/images/teater.jpeg',
+    };
+
+    return gambarBakat[nama];
+  }
+
+  // ==========================================
+  // WIDGET FOTO BAKAT
+  // ==========================================
+
+  Widget buildFotoBakat(String namaBakat) {
+    final gambar = getGambarBakat(namaBakat);
+
+    return Container(
+      width: double.infinity,
+      height: 165,
+      margin: const EdgeInsets.only(
+        top: 12,
+        bottom: 12,
+      ),
+      decoration: BoxDecoration(
+        color: lightPurple,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: gambar != null
+          ? Image.asset(
+              gambar,
+              width: double.infinity,
+              height: 165,
+              fit: BoxFit.contain,
+              errorBuilder: (context, error, stackTrace) {
+                return const Center(
+                  child: Icon(
+                    Icons.image_not_supported_outlined,
+                    color: purple,
+                    size: 45,
+                  ),
+                );
+              },
+            )
+          : const Center(
+              child: Icon(
+                Icons.image_not_supported_outlined,
+                color: purple,
+                size: 45,
+              ),
+            ),
+    );
+  }
+
+  // ==========================================
+  // FILTER KATEGORI GURU
+  // ==========================================
+
   Set<String> getKategoriGuru(String bidang) {
     final teks = bidang.toLowerCase().trim();
 
@@ -118,9 +202,10 @@ class _DetailBakatGuruPageState
     );
   }
 
-  // ------------------------------------------------------------------
-  // 2. QUERY SUPABASE: Ambil data guru, data siswa, pengajuan, dan jadwal
-  // ------------------------------------------------------------------
+  // ==========================================
+  // QUERY DATA SUPABASE
+  // ==========================================
+
   Future<Map<String, dynamic>> loadDetail() async {
     final user = supabase.auth.currentUser;
 
@@ -130,7 +215,6 @@ class _DetailBakatGuruPageState
       );
     }
 
-    // ID siswa wajib diterima dari halaman sebelumnya.
     final targetIdSiswa = _effectiveIdSiswa.trim();
 
     if (targetIdSiswa.isEmpty) {
@@ -140,7 +224,7 @@ class _DetailBakatGuruPageState
     }
 
     // ======================================
-    // 1. MENGAMBIL DATA GURU
+    // 1. DATA GURU
     // ======================================
 
     var dataGuru = await supabase
@@ -149,7 +233,9 @@ class _DetailBakatGuruPageState
         .eq('user_id', user.id)
         .limit(2);
 
-    if (dataGuru.isEmpty && user.email != null && user.email!.isNotEmpty) {
+    if (dataGuru.isEmpty &&
+        user.email != null &&
+        user.email!.isNotEmpty) {
       dataGuru = await supabase
           .from('guru')
           .select()
@@ -167,17 +253,20 @@ class _DetailBakatGuruPageState
       );
     }
 
-    final guru = Map<String, dynamic>.from(dataGuru.first);
+    final guru =
+        Map<String, dynamic>.from(dataGuru.first);
 
-    final idGuru = (guru['id_guru'] ?? guru['id'] ?? '').toString();
+    final idGuru =
+        (guru['id_guru'] ?? guru['id'] ?? '').toString();
 
     final bidangGuru =
-        (guru['deskripsi'] ?? guru['bidang'] ?? '').toString();
+        (guru['deskripsi'] ?? guru['bidang'] ?? '')
+            .toString();
 
     final kategoriGuru = getKategoriGuru(bidangGuru);
 
     // ======================================
-    // 2. MENGAMBIL DATA SISWA
+    // 2. DATA SISWA
     // ======================================
 
     final dataSiswa = await supabase
@@ -192,10 +281,11 @@ class _DetailBakatGuruPageState
       throw Exception('Data siswa tidak ditemukan.');
     }
 
-    final siswa = Map<String, dynamic>.from(dataSiswa);
+    final siswa =
+        Map<String, dynamic>.from(dataSiswa);
 
     // ======================================
-    // 3. MENGAMBIL PENGAJUAN BAKAT SISWA
+    // 3. DATA PENGAJUAN BAKAT
     // ======================================
 
     final dataPengajuan = await supabase
@@ -212,7 +302,7 @@ class _DetailBakatGuruPageState
         );
 
     // ======================================
-    // 4. MENGAMBIL DATA BAKAT
+    // 4. DATA BAKAT
     // ======================================
 
     final dataBakat = await supabase
@@ -237,9 +327,12 @@ class _DetailBakatGuruPageState
       final pengajuan =
           Map<String, dynamic>.from(pengajuanData);
 
-      final idBakat = pengajuan['id_bakat']?.toString();
+      final idBakat =
+          pengajuan['id_bakat']?.toString();
 
-      if (idBakat == null || idBakat.isEmpty) continue;
+      if (idBakat == null || idBakat.isEmpty) {
+        continue;
+      }
 
       final bakat = bakatById[idBakat];
 
@@ -248,12 +341,15 @@ class _DetailBakatGuruPageState
       final kategoriBakat =
           bakat['kategori']?.toString() ?? '';
 
-      if (!sesuaiBidang(kategoriBakat, kategoriGuru)) {
+      if (!sesuaiBidang(
+        kategoriBakat,
+        kategoriGuru,
+      )) {
         continue;
       }
 
       // ==================================
-      // 6. MENGAMBIL JADWAL PENGUJIAN
+      // 6. DATA JADWAL PENGUJIAN
       // ==================================
 
       final dataJadwal = await supabase
@@ -263,21 +359,21 @@ class _DetailBakatGuruPageState
             'tempat, status, deskripsi_kegiatan, id_siswa',
           )
           .eq('id_bakat', idBakat)
-          .order('tanggal', ascending: true);
+          .order(
+            'tanggal',
+            ascending: true,
+          );
 
-      // Mengambil jadwal khusus siswa dan jadwal umum.
-      final List<Map<String, dynamic>> jadwal = dataJadwal
-          .where((item) {
-            final idJadwalSiswa =
-                item['id_siswa']?.toString();
+      final List<Map<String, dynamic>> jadwal =
+          dataJadwal.where((item) {
+        final idJadwalSiswa =
+            item['id_siswa']?.toString();
 
-            return idJadwalSiswa == targetIdSiswa ||
-                item['id_siswa'] == null;
-          })
-          .map(
-            (item) => Map<String, dynamic>.from(item),
-          )
-          .toList();
+        return idJadwalSiswa == targetIdSiswa ||
+            item['id_siswa'] == null;
+      }).map((item) {
+        return Map<String, dynamic>.from(item);
+      }).toList();
 
       daftarBakat.add({
         'pengajuan': pengajuan,
@@ -286,7 +382,6 @@ class _DetailBakatGuruPageState
       });
     }
 
-    // Mengembalikan seluruh data yang sudah digabungkan.
     return {
       'siswa': siswa,
       'daftarBakat': daftarBakat,
@@ -508,7 +603,7 @@ class _DetailBakatGuruPageState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Nama bakat dan status.
+          // NAMA BAKAT DAN STATUS
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -551,6 +646,10 @@ class _DetailBakatGuruPageState
 
           const SizedBox(height: 10),
 
+          // FOTO BAKAT LOKAL SESUAI NAMA BAKAT
+          buildFotoBakat(namaBakat),
+
+          // KATEGORI BAKAT
           Text(
             'Kategori: ${bakat['kategori'] ?? '-'}',
             style: const TextStyle(
@@ -561,6 +660,7 @@ class _DetailBakatGuruPageState
 
           const SizedBox(height: 8),
 
+          // DESKRIPSI BAKAT
           Text(
             deskripsi,
             style: const TextStyle(
@@ -598,7 +698,7 @@ class _DetailBakatGuruPageState
             pengajuan['nilai_konsistensi'],
           ),
 
-          // Rekomendasi guru.
+          // REKOMENDASI GURU
           if (rekomendasi.trim().isNotEmpty) ...[
             const SizedBox(height: 8),
 
@@ -693,7 +793,7 @@ class _DetailBakatGuruPageState
       ),
       child: Row(
         children: [
-          // Foto profil siswa.
+          // FOTO PROFIL SISWA
           Container(
             width: 60,
             height: 60,
@@ -728,7 +828,7 @@ class _DetailBakatGuruPageState
 
           const SizedBox(width: 12),
 
-          // Informasi siswa.
+          // INFORMASI SISWA
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -825,15 +925,10 @@ class _DetailBakatGuruPageState
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
-
-      // Mengikuti ukuran layar perangkat.
       body: SafeArea(
         child: Column(
           children: [
-            // ==================================
             // HEADER
-            // ==================================
-
             Padding(
               padding: const EdgeInsets.symmetric(
                 horizontal: 12,
@@ -875,16 +970,12 @@ class _DetailBakatGuruPageState
               ),
             ),
 
-            // ==================================
             // DATA SUPABASE
-            // ==================================
-
             Expanded(
               child: FutureBuilder<Map<String, dynamic>>(
                 future: detailFuture,
-
                 builder: (context, snapshot) {
-                  // Tampilan loading.
+                  // LOADING
                   if (snapshot.connectionState ==
                       ConnectionState.waiting) {
                     return const Center(
@@ -894,12 +985,12 @@ class _DetailBakatGuruPageState
                     );
                   }
 
-                  // Tampilan error.
+                  // ERROR
                   if (snapshot.hasError) {
                     return buildError(snapshot.error!);
                   }
 
-                  // Jika data tidak ditemukan.
+                  // DATA KOSONG
                   if (!snapshot.hasData) {
                     return const Center(
                       child: Text(
@@ -921,38 +1012,30 @@ class _DetailBakatGuruPageState
                       data['daftarBakat']
                           as List<Map<String, dynamic>>;
 
-                  // Mengatur padding berdasarkan lebar layar.
                   return LayoutBuilder(
                     builder: (context, constraints) {
                       final lebarPadding =
-                          constraints.maxWidth > 700 ? 32.0 : 16.0;
+                          constraints.maxWidth > 700
+                              ? 32.0
+                              : 16.0;
 
                       return RefreshIndicator(
                         color: purple,
                         onRefresh: refreshDetail,
-
                         child: ListView(
                           physics:
                               const AlwaysScrollableScrollPhysics(),
-
                           padding: EdgeInsets.symmetric(
                             horizontal: lebarPadding,
                             vertical: 12,
                           ),
-
                           children: [
-                            // ==========================
                             // PROFIL SISWA
-                            // ==========================
-
                             buildProfilSiswa(siswa),
 
                             const SizedBox(height: 22),
 
-                            // ==========================
                             // JUDUL DETAIL BAKAT
-                            // ==========================
-
                             const Text(
                               'Detail Bakat Siswa',
                               style: TextStyle(
@@ -974,10 +1057,7 @@ class _DetailBakatGuruPageState
 
                             const SizedBox(height: 14),
 
-                            // ==========================
                             // DAFTAR BAKAT
-                            // ==========================
-
                             if (daftarBakat.isEmpty)
                               Container(
                                 padding: const EdgeInsets.all(22),
