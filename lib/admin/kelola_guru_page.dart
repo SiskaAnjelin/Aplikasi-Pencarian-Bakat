@@ -72,12 +72,8 @@ class _KelolaGuruPageState extends State<KelolaGuruPage> {
   // PRIMARY KEY: id_guru (UUID)
   // ==========================================
 
-<<<<<<< HEAD
-  Future<void> _hapusGuru(dynamic id, String nama, {dynamic userId}) async {
-    if (id == null) return;
-=======
   Future<void> _hapusGuru(dynamic id, String nama) async {
-    if (id == null || id.toString().isEmpty) {
+    if (id == null || id.toString().trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('ID guru tidak ditemukan.'),
@@ -86,12 +82,10 @@ class _KelolaGuruPageState extends State<KelolaGuruPage> {
       );
       return;
     }
->>>>>>> bbd06dc (update codingan)
 
-    // Konfirmasi penghapusan
+    // KONFIRMASI PENGHAPUSAN
     final konfirmasi = await showDialog<bool>(
       context: context,
-<<<<<<< HEAD
       barrierDismissible: false,
       builder: (ctx) => AlertDialog(
         backgroundColor: Colors.white,
@@ -102,18 +96,21 @@ class _KelolaGuruPageState extends State<KelolaGuruPage> {
           'Hapus Guru Juri',
           style: TextStyle(
             fontWeight: FontWeight.bold,
-            fontSize: 16,
+            fontSize: 17,
             color: darkPurple,
           ),
         ),
         content: Text(
-          'Yakin ingin menghapus guru juri $nama?',
-          style: const TextStyle(fontSize: 13),
+          'Apakah kamu yakin ingin menghapus guru $nama?',
+          style: const TextStyle(fontSize: 14),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Batal', style: TextStyle(color: Colors.grey)),
+            child: const Text(
+              'Batal',
+              style: TextStyle(color: Colors.grey),
+            ),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
@@ -122,116 +119,17 @@ class _KelolaGuruPageState extends State<KelolaGuruPage> {
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10),
               ),
-=======
-      builder: (ctx) {
-        return AlertDialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(18),
-          ),
-          title: const Text(
-            'Hapus Guru Juri',
-            style: TextStyle(
-              fontWeight: FontWeight.bold,
-              fontSize: 17,
->>>>>>> bbd06dc (update codingan)
             ),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Hapus'),
           ),
-          content: Text(
-            'Apakah kamu yakin ingin menghapus guru $nama?',
-            style: const TextStyle(fontSize: 14),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.pop(ctx, false);
-              },
-              child: const Text(
-                'Batal',
-                style: TextStyle(color: Colors.grey),
-              ),
-            ),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.red,
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
-                ),
-              ),
-              onPressed: () {
-                Navigator.pop(ctx, true);
-              },
-              child: const Text('Hapus'),
-            ),
-          ],
-        );
-      },
+        ],
+      ),
     );
 
     if (konfirmasi != true || !mounted) return;
 
     try {
-<<<<<<< HEAD
-      // 1. Bersihkan relasi di tabel penilaian terlebih dahulu
-      try {
-        await supabase
-            .from('penilaian')
-            .delete()
-            .eq('id_guru', id);
-      } catch (_) {}
-
-      if (userId != null && userId.toString().isNotEmpty) {
-        try {
-          await supabase
-              .from('penilaian')
-              .delete()
-              .eq('id_guru', userId.toString());
-        } catch (_) {}
-      }
-
-      // 2. Lepaskan relasi di tabel jadwal_kegiatan jika guru ini ditugaskan
-      try {
-        await supabase
-            .from('jadwal_kegiatan')
-            .update({'id_guru': null})
-            .eq('id_guru', id);
-      } catch (_) {
-        try {
-          await supabase
-              .from('jadwal_kegiatan')
-              .delete()
-              .eq('id_guru', id);
-        } catch (_) {}
-      }
-
-      if (userId != null && userId.toString().isNotEmpty) {
-        try {
-          await supabase
-              .from('jadwal_kegiatan')
-              .update({'id_guru': null})
-              .eq('id_guru', userId.toString());
-        } catch (_) {
-          try {
-            await supabase
-                .from('jadwal_kegiatan')
-                .delete()
-                .eq('id_guru', userId.toString());
-          } catch (_) {}
-        }
-      }
-
-      // 3. Hapus data guru dari tabel guru (mendukung kolom id_guru atau id)
-      try {
-        await supabase
-            .from('guru')
-            .delete()
-            .eq('id_guru', id);
-      } catch (_) {
-        await supabase
-            .from('guru')
-            .delete()
-            .eq('id', id);
-=======
       // HAPUS BERDASARKAN PRIMARY KEY id_guru
       final hasil = await supabase
           .from('guru')
@@ -239,18 +137,16 @@ class _KelolaGuruPageState extends State<KelolaGuruPage> {
           .eq('id_guru', id.toString())
           .select('id_guru');
 
-      // Memastikan data benar-benar terhapus
+      // MEMASTIKAN DATA BENAR-BENAR TERHAPUS
       if (hasil.isEmpty) {
         throw Exception(
           'Data tidak terhapus. Periksa ID guru dan izin DELETE RLS Supabase.',
         );
->>>>>>> bbd06dc (update codingan)
       }
 
       if (!mounted) return;
 
-<<<<<<< HEAD
-      // Pop-up kedua: Centang hijau "Penghapusan Berhasil"
+      // NOTIFIKASI BERHASIL
       await showDialog(
         context: context,
         builder: (ctx) => AlertDialog(
@@ -288,7 +184,10 @@ class _KelolaGuruPageState extends State<KelolaGuruPage> {
               Text(
                 'Data guru $nama berhasil dihapus.',
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 13, color: Colors.grey),
+                style: const TextStyle(
+                  fontSize: 13,
+                  color: Colors.grey,
+                ),
               ),
               const SizedBox(height: 20),
               SizedBox(
@@ -313,20 +212,13 @@ class _KelolaGuruPageState extends State<KelolaGuruPage> {
               ),
             ],
           ),
-=======
-      // Pesan berhasil
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Guru $nama berhasil dihapus.'),
-          backgroundColor: Colors.green,
-          behavior: SnackBarBehavior.floating,
->>>>>>> bbd06dc (update codingan)
         ),
       );
 
-      // Refresh daftar guru
-      await _refreshGuru();
+      if (!mounted) return;
 
+      // REFRESH DAFTAR GURU
+      await _refreshGuru();
     } on PostgrestException catch (e) {
       if (!mounted) return;
 
@@ -338,15 +230,12 @@ class _KelolaGuruPageState extends State<KelolaGuruPage> {
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
-            'Gagal menghapus guru: ${e.message}',
-          ),
+          content: Text('Gagal menghapus guru: ${e.message}'),
           backgroundColor: Colors.red,
           duration: const Duration(seconds: 7),
           behavior: SnackBarBehavior.floating,
         ),
       );
-
     } catch (e) {
       if (!mounted) return;
 
@@ -607,16 +496,12 @@ class _KelolaGuruPageState extends State<KelolaGuruPage> {
 
   Widget _cardGuru(Map<String, dynamic> item) {
     final nama = (item['nama_guru'] ?? 'Guru').toString();
-
     final nip = (item['nip'] ?? '-').toString();
-
     final email = (item['email'] ?? '-').toString();
-
     final bidang = (item['deskripsi'] ?? '-').toString();
-
     final foto = item['foto_profil']?.toString();
 
-    // ID utama tabel guru adalah id_guru
+    // ID UTAMA TABEL GURU
     final idGuru = item['id_guru'];
 
     return Container(
@@ -636,9 +521,7 @@ class _KelolaGuruPageState extends State<KelolaGuruPage> {
       child: Row(
         children: [
           _buildFotoProfil(foto, nama),
-
           const SizedBox(width: 14),
-
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -652,9 +535,7 @@ class _KelolaGuruPageState extends State<KelolaGuruPage> {
                     fontSize: 14,
                   ),
                 ),
-
                 const SizedBox(height: 5),
-
                 Text(
                   'NIP: $nip',
                   maxLines: 1,
@@ -664,9 +545,7 @@ class _KelolaGuruPageState extends State<KelolaGuruPage> {
                     color: Colors.grey.shade600,
                   ),
                 ),
-
                 const SizedBox(height: 4),
-
                 Text(
                   'Bidang: $bidang',
                   maxLines: 2,
@@ -676,9 +555,7 @@ class _KelolaGuruPageState extends State<KelolaGuruPage> {
                     color: Colors.grey.shade600,
                   ),
                 ),
-
                 const SizedBox(height: 4),
-
                 Text(
                   email,
                   maxLines: 1,
@@ -722,36 +599,6 @@ class _KelolaGuruPageState extends State<KelolaGuruPage> {
                   ],
                 ),
               ),
-<<<<<<< HEAD
-
-              // Tombol aksi menyesuaikan lebar layar
-              if (isNarrow)
-                PopupMenuButton<String>(
-                  padding: EdgeInsets.zero,
-                  icon: const Icon(
-                    Icons.more_vert,
-                    color: purple,
-                  ),
-                  onSelected: (value) async {
-                    if (value == 'edit') {
-                      await _editGuru(item);
-                    } else if (value == 'hapus') {
-                      await _hapusGuru(
-                        item['id_guru'] ?? item['id'],
-                        nama,
-                        userId: item['user_id'],
-                      );
-                    }
-                  },
-                  itemBuilder: (context) => const [
-                    PopupMenuItem(
-                      value: 'edit',
-                      child: Text('Edit'),
-                    ),
-                    PopupMenuItem(
-                      value: 'hapus',
-                      child: Text('Hapus'),
-=======
               PopupMenuItem(
                 value: 'hapus',
                 child: Row(
@@ -760,7 +607,6 @@ class _KelolaGuruPageState extends State<KelolaGuruPage> {
                       Icons.delete_outline,
                       color: Colors.red,
                       size: 19,
->>>>>>> bbd06dc (update codingan)
                     ),
                     SizedBox(width: 10),
                     Text('Hapus'),
@@ -775,61 +621,7 @@ class _KelolaGuruPageState extends State<KelolaGuruPage> {
   }
 
   // ==========================================
-<<<<<<< HEAD
-  // TOMBOL EDIT DAN HAPUS
-  // ==========================================
-
-  Widget _tombolAksi(
-    Map<String, dynamic> item,
-    String nama,
-  ) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        IconButton(
-          visualDensity: VisualDensity.compact,
-          padding: EdgeInsets.zero,
-          constraints: const BoxConstraints(
-            minWidth: 32,
-            minHeight: 32,
-          ),
-          icon: const Icon(
-            Icons.edit_outlined,
-            color: Colors.blue,
-            size: 19,
-          ),
-          onPressed: () => _editGuru(item),
-        ),
-
-        IconButton(
-          visualDensity: VisualDensity.compact,
-          padding: EdgeInsets.zero,
-          constraints: const BoxConstraints(
-            minWidth: 32,
-            minHeight: 32,
-          ),
-          icon: const Icon(
-            Icons.delete_outline,
-            color: Colors.red,
-            size: 19,
-          ),
-          onPressed: () {
-            _hapusGuru(
-              item['id_guru'] ?? item['id'],
-              nama,
-              userId: item['user_id'],
-            );
-          },
-        ),
-      ],
-    );
-  }
-
-  // ==========================================
-  // NAVIGASI EDIT GURU
-=======
   // EDIT GURU
->>>>>>> bbd06dc (update codingan)
   // ==========================================
 
   Future<void> _editGuru(
@@ -882,12 +674,9 @@ class _KelolaGuruPageState extends State<KelolaGuruPage> {
               'Halaman $_currentPage dari $totalPages ($totalItems guru)',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 12,
-              ),
+              style: const TextStyle(fontSize: 12),
             ),
           ),
-
           IconButton(
             visualDensity: VisualDensity.compact,
             icon: const Icon(Icons.chevron_left),
@@ -899,7 +688,6 @@ class _KelolaGuruPageState extends State<KelolaGuruPage> {
                   }
                 : null,
           ),
-
           IconButton(
             visualDensity: VisualDensity.compact,
             icon: const Icon(Icons.chevron_right),
@@ -924,7 +712,6 @@ class _KelolaGuruPageState extends State<KelolaGuruPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: background,
-
       appBar: AppBar(
         title: const Text(
           'Guru Juri',
@@ -950,7 +737,6 @@ class _KelolaGuruPageState extends State<KelolaGuruPage> {
           },
         ),
       ),
-
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
@@ -969,12 +755,9 @@ class _KelolaGuruPageState extends State<KelolaGuruPage> {
                   ),
                   child: Column(
                     children: [
-                      // SEARCH DAN SORT
                       _searchDanSort(),
-
                       const SizedBox(height: 14),
 
-                      // TOMBOL TAMBAH
                       Align(
                         alignment: Alignment.centerRight,
                         child: _tombolTambah(),
@@ -1024,7 +807,6 @@ class _KelolaGuruPageState extends State<KelolaGuruPage> {
                             }
 
                             final data = snapshot.data ?? [];
-
                             final filtered = _prosesData(data);
 
                             if (filtered.isEmpty) {
@@ -1083,8 +865,7 @@ class _KelolaGuruPageState extends State<KelolaGuruPage> {
                                 (startIndex + _itemsPerPage)
                                     .clamp(0, totalItems);
 
-                            final paginatedList =
-                                filtered.sublist(
+                            final paginatedList = filtered.sublist(
                               startIndex,
                               endIndex,
                             );
@@ -1111,8 +892,7 @@ class _KelolaGuruPageState extends State<KelolaGuruPage> {
                       ),
 
                       // PAGINATION
-                      FutureBuilder<
-                          List<Map<String, dynamic>>>(
+                      FutureBuilder<List<Map<String, dynamic>>>(
                         future: _futureGuru,
                         builder: (context, snapshot) {
                           if (!snapshot.hasData) {

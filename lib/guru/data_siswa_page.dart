@@ -40,7 +40,7 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
   }
 
   // ============================================================
-  // 1. AMBIL DATA GURU YANG LOGIN
+  // 1. AMBIL IDENTITAS GURU YANG LOGIN
   // ============================================================
 
   Future<Map<String, dynamic>> _ambilIdentitasGuru() async {
@@ -55,7 +55,7 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
 
     final guru = await supabase
         .from('guru')
-        .select('id_guru, nama_guru')
+        .select('id_guru, nama_guru, deskripsi')
         .eq('user_id', user.id)
         .maybeSingle();
 
@@ -67,23 +67,125 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
   }
 
   // ============================================================
-  // 2. AMBIL DATA SISWA SESUAI GURU LOGIN
+  // 2. FILTER KECOCOKAN BIDANG KEAHLIAN GURU
+  // ============================================================
+
+  bool _isBakatCocok(
+    String namaBakat,
+    String kategori,
+    List<String> listKeahlian,
+  ) {
+    if (listKeahlian.isEmpty) {
+      return true;
+    }
+
+    final namaLower = namaBakat.toLowerCase().trim();
+    final kategoriLower = kategori.toLowerCase().trim();
+
+    for (final keahlian in listKeahlian) {
+      final k = keahlian.toLowerCase().trim();
+
+      if (k.isEmpty) continue;
+
+      // Kecocokan langsung.
+      if (kategoriLower.contains(k) ||
+          k.contains(kategoriLower) ||
+          namaLower.contains(k) ||
+          k.contains(namaLower)) {
+        return true;
+      }
+
+      // Bidang seni.
+      if (k.contains('seni')) {
+        if (kategoriLower.contains('seni') ||
+            kategoriLower.contains('musik') ||
+            namaLower.contains('nyanyi') ||
+            namaLower.contains('tari') ||
+            namaLower.contains('menari') ||
+            namaLower.contains('gambar') ||
+            namaLower.contains('lukis') ||
+            namaLower.contains('alat musik') ||
+            namaLower.contains('dance') ||
+            namaLower.contains('teater') ||
+            namaLower.contains('desain')) {
+          return true;
+        }
+      }
+
+      // Bidang sains.
+      if (k.contains('sains') || k.contains('ipa')) {
+        if (kategoriLower.contains('sains') ||
+            kategoriLower.contains('ipa') ||
+            namaLower.contains('kimia') ||
+            namaLower.contains('biologi') ||
+            namaLower.contains('fisika') ||
+            namaLower.contains('karya ilmiah')) {
+          return true;
+        }
+      }
+
+      // Bidang teknologi.
+      if (k.contains('teknologi') ||
+          k.contains('komputer') ||
+          k == 'it') {
+        if (kategoriLower.contains('teknologi') ||
+            namaLower.contains('web') ||
+            namaLower.contains('coding') ||
+            namaLower.contains('rpl') ||
+            namaLower.contains('komputer')) {
+          return true;
+        }
+      }
+
+      // Bidang matematika.
+      if (k.contains('matematika')) {
+        if (kategoriLower.contains('matematika') ||
+            namaLower.contains('matematika')) {
+          return true;
+        }
+      }
+
+      // Bidang bahasa.
+      if (k.contains('bahasa')) {
+        if (kategoriLower.contains('bahasa') ||
+            namaLower.contains('mandarin') ||
+            namaLower.contains('inggris')) {
+          return true;
+        }
+      }
+    }
+
+    return false;
+  }
+
+  // ============================================================
+  // 3. AMBIL DATA SISWA SESUAI GURU LOGIN
   // ============================================================
 
   Future<List<Map<String, dynamic>>> _ambilDataSiswa() async {
     final supabase = Supabase.instance.client;
 
     try {
-<<<<<<< HEAD
-      // 1. Ambil bidang keahlian guru yang login
-      final dataGuru = await supabase
-          .from('guru')
-          .select('deskripsi')
-          .eq('user_id', user.id)
-          .maybeSingle();
+      // --------------------------------------------------------
+      // A. AMBIL IDENTITAS GURU
+      // --------------------------------------------------------
 
-      final String deskripsiGuru =
-          (dataGuru?['deskripsi'] ?? '').toString().toLowerCase().trim();
+      final guru = await _ambilIdentitasGuru();
+
+      final idGuru = guru['id_guru'].toString();
+
+      final deskripsiGuru =
+          (guru['deskripsi'] ?? '').toString().toLowerCase().trim();
+
+      debugPrint('================================');
+      debugPrint('GURU LOGIN: ${guru['nama_guru']}');
+      debugPrint('ID GURU: $idGuru');
+      debugPrint('KEAHLIAN: $deskripsiGuru');
+
+      // --------------------------------------------------------
+      // B. PISAHKAN BIDANG KEAHLIAN
+      // --------------------------------------------------------
+
       final List<String> listKeahlian = deskripsiGuru.isEmpty
           ? []
           : deskripsiGuru
@@ -92,98 +194,26 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
               .where((e) => e.isNotEmpty)
               .toList();
 
-      // Fungsi filter kecocokan bakat dengan bidang keahlian guru
-      bool isCocok(String namaBakat, String kategori) {
-        if (listKeahlian.isEmpty) return true; // jika belum pilih, tampilkan semua
-        final namaLower = namaBakat.toLowerCase();
-        final katLower = kategori.toLowerCase();
+      // --------------------------------------------------------
+      // C. AMBIL PENGAJUAN MILIK GURU LOGIN
+      // --------------------------------------------------------
 
-        for (final k in listKeahlian) {
-          if (katLower.contains(k) ||
-              k.contains(katLower) ||
-              namaLower.contains(k) ||
-              k.contains(namaLower)) {
-            return true;
-          }
-          if (k.contains('seni')) {
-            if (katLower.contains('seni') ||
-                katLower.contains('musik') ||
-                namaLower.contains('nyanyi') ||
-                namaLower.contains('tari') ||
-                namaLower.contains('menari') ||
-                namaLower.contains('gambar') ||
-                namaLower.contains('lukis') ||
-                namaLower.contains('alat musik') ||
-                namaLower.contains('dance') ||
-                namaLower.contains('teater') ||
-                namaLower.contains('desain')) {
-              return true;
-            }
-          }
-          if (k.contains('sains') || k.contains('ipa')) {
-            if (katLower.contains('sains') ||
-                katLower.contains('ipa') ||
-                namaLower.contains('kimia') ||
-                namaLower.contains('biologi') ||
-                namaLower.contains('fisika') ||
-                namaLower.contains('karya ilmiah')) {
-              return true;
-            }
-          }
-          if (k.contains('teknologi') ||
-              k.contains('komputer') ||
-              k.contains('it')) {
-            if (katLower.contains('teknologi') ||
-                namaLower.contains('web') ||
-                namaLower.contains('coding') ||
-                namaLower.contains('rpl')) {
-              return true;
-            }
-          }
-          if (k.contains('matematika')) {
-            if (katLower.contains('matematika') ||
-                namaLower.contains('matematika')) {
-              return true;
-            }
-          }
-          if (k.contains('bahasa')) {
-            if (katLower.contains('bahasa') ||
-                namaLower.contains('mandarin') ||
-                namaLower.contains('inggris')) {
-              return true;
-            }
-          }
-        }
-        return false;
-      }
-
-      // Ambil pengajuan bakat dengan kategori
-      final pengajuan = await supabase
-          .from('pengajuan_bakat')
-          .select('id_siswa, bakat:id_bakat(nama_bakat, kategori)')
-=======
-      // A. Ambil identitas guru
-      final guru = await _ambilIdentitasGuru();
-
-      final idGuru = guru['id_guru'];
-
-      debugPrint('Guru login: ${guru['nama_guru']}');
-      debugPrint('ID Guru: $idGuru');
-
-      // B. Ambil pengajuan HANYA milik guru login
-      final pengajuan = await supabase
+      final List<dynamic> pengajuan = await supabase
           .from('pengajuan_bakat')
           .select('id_siswa, id_bakat, id_guru')
           .eq('id_guru', idGuru)
->>>>>>> bbd06dc (update codingan)
           .order('id_siswa');
 
       if (pengajuan.isEmpty) {
         debugPrint('Belum ada pengajuan untuk guru ini.');
+        debugPrint('================================');
         return [];
       }
 
-      // C. Kelompokkan ID siswa dan bakat
+      // --------------------------------------------------------
+      // D. KUMPULKAN ID SISWA DAN ID BAKAT
+      // --------------------------------------------------------
+
       final Set<String> idSiswaSet = {};
       final Set<String> idBakatSet = {};
 
@@ -191,74 +221,15 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
 
       for (final item in pengajuan) {
         final idSiswa = item['id_siswa']?.toString();
-<<<<<<< HEAD
-        final dynamic rawBakat = item['bakat'];
-=======
         final idBakat = item['id_bakat']?.toString();
->>>>>>> bbd06dc (update codingan)
 
-        if (idSiswa == null || idBakat == null) {
+        if (idSiswa == null ||
+            idSiswa.isEmpty ||
+            idBakat == null ||
+            idBakat.isEmpty) {
           continue;
         }
 
-<<<<<<< HEAD
-        Map<String, dynamic>? bakat;
-        if (rawBakat is Map) {
-          bakat = Map<String, dynamic>.from(rawBakat);
-        } else if (rawBakat is List && rawBakat.isNotEmpty && rawBakat.first is Map) {
-          bakat = Map<String, dynamic>.from(rawBakat.first);
-        }
-
-        if (bakat != null) {
-          final namaBakat =
-              (bakat['nama_bakat'] ?? '').toString().trim();
-          final kategoriBakat =
-              (bakat['kategori'] ?? '').toString().trim();
-
-          // Filter: Hanya siswa yang memiliki bakat sesuai bidang keahlian guru
-          if (!isCocok(namaBakat, kategoriBakat)) continue;
-
-          targetIdSiswaSet.add(idSiswa);
-          bakatPerSiswa.putIfAbsent(idSiswa, () => []);
-
-          if (namaBakat.isNotEmpty &&
-              !bakatPerSiswa[idSiswa]!.contains(namaBakat)) {
-            bakatPerSiswa[idSiswa]!.add(namaBakat);
-          }
-        }
-      }
-
-      // Fallback aman: Jika hasil filter keahlian kosong (misal belum ada siswa yang cocok),
-      // tampilkan semua siswa yang ada di pengajuan agar data tidak hilang / kosong.
-      if (targetIdSiswaSet.isEmpty) {
-        for (final item in pengajuan) {
-          final idSiswa = item['id_siswa']?.toString();
-          final dynamic rawBakat = item['bakat'];
-
-          if (idSiswa == null || idSiswa.isEmpty) continue;
-
-          Map<String, dynamic>? bakat;
-          if (rawBakat is Map) {
-            bakat = Map<String, dynamic>.from(rawBakat);
-          } else if (rawBakat is List && rawBakat.isNotEmpty && rawBakat.first is Map) {
-            bakat = Map<String, dynamic>.from(rawBakat.first);
-          }
-
-          targetIdSiswaSet.add(idSiswa);
-          bakatPerSiswa.putIfAbsent(idSiswa, () => []);
-
-          if (bakat != null) {
-            final namaBakat = (bakat['nama_bakat'] ?? '').toString().trim();
-            if (namaBakat.isNotEmpty &&
-                !bakatPerSiswa[idSiswa]!.contains(namaBakat)) {
-              bakatPerSiswa[idSiswa]!.add(namaBakat);
-            }
-          }
-        }
-      }
-
-      if (targetIdSiswaSet.isEmpty) {
-=======
         idSiswaSet.add(idSiswa);
         idBakatSet.add(idBakat);
 
@@ -266,71 +237,151 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
       }
 
       if (idSiswaSet.isEmpty) {
->>>>>>> bbd06dc (update codingan)
+        debugPrint('Tidak ada ID siswa yang valid.');
         return [];
       }
 
-      // D. Ambil data siswa berdasarkan ID hasil penugasan
-      final siswaList = await supabase
-          .from('siswa')
-          .select(
-            'id_siswa, nama_siswa, kelas, foto_profil',
-          )
-          .inFilter(
-            'id_siswa',
-            idSiswaSet.toList(),
-          );
+      // --------------------------------------------------------
+      // E. AMBIL DATA BAKAT
+      // --------------------------------------------------------
 
-      // E. Ambil nama bakat berdasarkan pengajuan guru
       List<dynamic> bakatList = [];
 
       if (idBakatSet.isNotEmpty) {
         bakatList = await supabase
             .from('bakat')
-            .select('id_bakat, nama_bakat')
+            .select('id_bakat, nama_bakat, kategori')
             .inFilter(
               'id_bakat',
               idBakatSet.toList(),
             );
       }
 
-      // F. Mapping nama bakat
-      final Map<String, String> bakatMap = {};
+      // --------------------------------------------------------
+      // F. MAPPING DATA BAKAT
+      // --------------------------------------------------------
 
-      for (final bakat in bakatList) {
-        final idBakat = bakat['id_bakat'].toString();
+      final Map<String, Map<String, dynamic>> bakatMap = {};
 
-        bakatMap[idBakat] =
-            (bakat['nama_bakat'] ?? '-').toString();
+      for (final item in bakatList) {
+        final bakat = Map<String, dynamic>.from(item);
+
+        final id = bakat['id_bakat']?.toString();
+
+        if (id != null && id.isNotEmpty) {
+          bakatMap[id] = bakat;
+        }
       }
 
-      // G. Hubungkan bakat dengan masing-masing siswa
+      // --------------------------------------------------------
+      // G. HUBUNGKAN BAKAT DENGAN SISWA
+      // --------------------------------------------------------
+
+      final Map<String, List<String>> bakatSemuaSiswa = {};
+
       for (final item in pengajuan) {
         final idSiswa = item['id_siswa']?.toString();
         final idBakat = item['id_bakat']?.toString();
 
-        if (idSiswa == null || idBakat == null) {
+        if (idSiswa == null ||
+            idSiswa.isEmpty ||
+            idBakat == null ||
+            idBakat.isEmpty) {
           continue;
         }
 
-        final namaBakat = bakatMap[idBakat];
+        final bakat = bakatMap[idBakat];
 
-        if (namaBakat == null || namaBakat.isEmpty) {
-          continue;
+        if (bakat == null) continue;
+
+        final namaBakat =
+            (bakat['nama_bakat'] ?? '').toString().trim();
+
+        final kategori =
+            (bakat['kategori'] ?? '').toString().trim();
+
+        if (namaBakat.isEmpty) continue;
+
+        bakatSemuaSiswa.putIfAbsent(idSiswa, () => []);
+
+        if (!bakatSemuaSiswa[idSiswa]!.contains(namaBakat)) {
+          bakatSemuaSiswa[idSiswa]!.add(namaBakat);
         }
 
-        bakatPerSiswa.putIfAbsent(idSiswa, () => []);
+        // Filter berdasarkan keahlian guru.
+        if (_isBakatCocok(
+          namaBakat,
+          kategori,
+          listKeahlian,
+        )) {
+          bakatPerSiswa.putIfAbsent(idSiswa, () => []);
 
-        if (!bakatPerSiswa[idSiswa]!.contains(namaBakat)) {
-          bakatPerSiswa[idSiswa]!.add(namaBakat);
+          if (!bakatPerSiswa[idSiswa]!.contains(namaBakat)) {
+            bakatPerSiswa[idSiswa]!.add(namaBakat);
+          }
         }
       }
 
-      // H. Susun hasil akhir siswa
+      // --------------------------------------------------------
+      // H. TENTUKAN SISWA YANG AKAN DITAMPILKAN
+      // --------------------------------------------------------
+
+      Set<String> targetIdSiswaSet = {};
+
+      for (final entry in bakatPerSiswa.entries) {
+        if (entry.value.isNotEmpty) {
+          targetIdSiswaSet.add(entry.key);
+        }
+      }
+
+      // Jika tidak ada kecocokan keahlian,
+      // tampilkan seluruh siswa yang ditugaskan.
+      if (targetIdSiswaSet.isEmpty) {
+        targetIdSiswaSet = Set<String>.from(idSiswaSet);
+
+        bakatPerSiswa.clear();
+
+        for (final idSiswa in idSiswaSet) {
+          bakatPerSiswa[idSiswa] = List<String>.from(
+            bakatSemuaSiswa[idSiswa] ?? [],
+          );
+        }
+      }
+
+      // --------------------------------------------------------
+      // I. AMBIL DATA SISWA
+      // --------------------------------------------------------
+
+      final List<dynamic> siswaList = await supabase
+          .from('siswa')
+          .select(
+            'id_siswa, nama_siswa, kelas, foto_profil',
+          )
+          .inFilter(
+            'id_siswa',
+            targetIdSiswaSet.toList(),
+          );
+
+      // --------------------------------------------------------
+      // J. SUSUN DATA SISWA
+      // --------------------------------------------------------
+
       final List<Map<String, dynamic>> hasil = [];
 
-      for (final siswa in siswaList) {
-        final idSiswa = siswa['id_siswa'].toString();
+      final Set<String> siswaSudahDitampilkan = {};
+
+      for (final item in siswaList) {
+        final siswa = Map<String, dynamic>.from(item);
+
+        final idSiswa = siswa['id_siswa']?.toString();
+
+        if (idSiswa == null ||
+            idSiswa.isEmpty ||
+            siswaSudahDitampilkan.contains(idSiswa)) {
+          continue;
+        }
+
+        siswaSudahDitampilkan.add(idSiswa);
 
         final daftarBakat = bakatPerSiswa[idSiswa] ?? [];
 
@@ -346,22 +397,31 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
         });
       }
 
+      // --------------------------------------------------------
+      // K. DEBUG DATA
+      // --------------------------------------------------------
+
       debugPrint('================================');
       debugPrint('GURU: ${guru['nama_guru']}');
       debugPrint('TOTAL PENGAJUAN: ${pengajuan.length}');
-      debugPrint('TOTAL SISWA: ${hasil.length}');
+      debugPrint('TOTAL ID SISWA: ${idSiswaSet.length}');
+      debugPrint('TOTAL SISWA DITAMPILKAN: ${hasil.length}');
       debugPrint('TOTAL BAKAT: ${idBakatSet.length}');
       debugPrint('================================');
 
       return hasil;
-    } catch (e) {
+    } catch (e, stackTrace) {
+      debugPrint('================================');
       debugPrint('ERROR AMBIL DATA SISWA: $e');
+      debugPrint('STACK TRACE: $stackTrace');
+      debugPrint('================================');
+
       rethrow;
     }
   }
 
   // ============================================================
-  // 3. REFRESH DATA
+  // 4. REFRESH DATA
   // ============================================================
 
   Future<void> _refreshData() async {
@@ -382,22 +442,22 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
   }
 
   // ============================================================
-  // 4. SEARCH DAN SORTING
+  // 5. SEARCH DAN SORTING
   // ============================================================
 
   List<Map<String, dynamic>> _filteredSiswa(
     List<Map<String, dynamic>> data,
   ) {
     final hasil = data.where((siswa) {
-      final nama = siswa['nama']
+      final nama = (siswa['nama'] ?? '')
           .toString()
           .toLowerCase();
 
-      final kelas = siswa['kelas']
+      final kelas = (siswa['kelas'] ?? '')
           .toString()
           .toLowerCase();
 
-      final bakat = siswa['bakat']
+      final bakat = (siswa['bakat'] ?? '')
           .toString()
           .toLowerCase();
 
@@ -407,8 +467,11 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
     }).toList();
 
     hasil.sort((a, b) {
-      final namaA = a['nama'].toString().toLowerCase();
-      final namaB = b['nama'].toString().toLowerCase();
+      final namaA =
+          (a['nama'] ?? '').toString().toLowerCase();
+
+      final namaB =
+          (b['nama'] ?? '').toString().toLowerCase();
 
       return _sortType == 'A-Z'
           ? namaA.compareTo(namaB)
@@ -419,7 +482,7 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
   }
 
   // ============================================================
-  // 5. NAVIGASI DETAIL SISWA
+  // 6. NAVIGASI DETAIL SISWA
   // ============================================================
 
   void _bukaDetailSiswa(Map<String, dynamic> siswa) {
@@ -434,7 +497,7 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
   }
 
   // ============================================================
-  // 6. FOTO PROFIL SISWA
+  // 7. FOTO PROFIL SISWA
   // ============================================================
 
   Widget _fotoSiswa(
@@ -497,7 +560,7 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
   }
 
   // ============================================================
-  // 7. FOTO DEFAULT
+  // 8. FOTO DEFAULT
   // ============================================================
 
   Widget _inisialSiswa(String nama) {
@@ -518,7 +581,7 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
   }
 
   // ============================================================
-  // 8. SEARCH DAN SORT BAR
+  // 9. SEARCH DAN SORT BAR
   // ============================================================
 
   Widget _buildSearchSortBar() {
@@ -622,14 +685,16 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
   }
 
   // ============================================================
-  // 9. CARD DATA SISWA
+  // 10. CARD DATA SISWA
   // ============================================================
 
   Widget _buildSiswaCard(
     Map<String, dynamic> siswa, {
     required double fotoSize,
   }) {
-    final daftarBakat = siswa['bakat'].toString();
+    final daftarBakat =
+        (siswa['bakat'] ?? 'Belum ada bakat').toString();
+
     final bakatPertama = daftarBakat.split(',').first.trim();
 
     return Container(
@@ -675,7 +740,7 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Kelas: ${siswa['kelas']}',
+                      'Kelas: ${siswa['kelas'] ?? '-'}',
                       style: TextStyle(
                         fontSize: 11,
                         color: Colors.grey[600],
@@ -719,7 +784,7 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
   }
 
   // ============================================================
-  // 10. EMPTY STATE
+  // 11. EMPTY STATE
   // ============================================================
 
   Widget _buildEmptyState() {
@@ -752,7 +817,7 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
   }
 
   // ============================================================
-  // 11. ERROR STATE
+  // 12. ERROR STATE
   // ============================================================
 
   Widget _buildErrorState(Object error) {
@@ -800,7 +865,7 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
   }
 
   // ============================================================
-  // 12. PAGINATION
+  // 13. PAGINATION
   // ============================================================
 
   Widget _buildPagination(int totalItems) {
@@ -862,6 +927,7 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
                     });
                   }
                 : null,
+            ),
           ),
         ],
       ),
@@ -869,7 +935,7 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
   }
 
   // ============================================================
-  // 13. BUILD HALAMAN UTAMA
+  // 14. BUILD HALAMAN UTAMA
   // ============================================================
 
   @override
@@ -956,6 +1022,7 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
                       }
 
                       final data = snapshot.data ?? [];
+
                       final filtered = _filteredSiswa(data);
 
                       if (filtered.isEmpty) {
@@ -963,6 +1030,7 @@ class _DataSiswaPageState extends State<DataSiswaPage> {
                       }
 
                       final totalItems = filtered.length;
+
                       final totalPages =
                           (totalItems / _itemsPerPage).ceil();
 
