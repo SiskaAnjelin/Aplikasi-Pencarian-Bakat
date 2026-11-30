@@ -686,12 +686,29 @@ class _FormPenilaianPageState extends State<FormPenilaianPage> {
     setState(() => sedangMenyimpan = true);
 
     try {
-      // Asumsi id_guru pada tabel guru sama dengan UUID Auth pengguna yang login.
-      final hasilGuru = await supabase
+      // Mencari ID guru berdasarkan akun pengguna yang login (user_id / email)
+      var hasilGuru = await supabase
           .from('guru')
           .select('id_guru')
-          .eq('id_guru', user.id)
+          .eq('user_id', user.id)
           .maybeSingle();
+
+      if (hasilGuru == null && user.email != null && user.email!.isNotEmpty) {
+        hasilGuru = await supabase
+            .from('guru')
+            .select('id_guru')
+            .eq('email', user.email!)
+            .maybeSingle();
+      }
+
+      // Fallback jika id_guru langsung sama dengan user.id
+      if (hasilGuru == null) {
+        hasilGuru = await supabase
+            .from('guru')
+            .select('id_guru')
+            .eq('id_guru', user.id)
+            .maybeSingle();
+      }
 
       final idGuru = hasilGuru?['id_guru']?.toString();
       if (idGuru == null || idGuru.isEmpty) {

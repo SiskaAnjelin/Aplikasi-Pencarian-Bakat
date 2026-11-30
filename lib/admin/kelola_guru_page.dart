@@ -46,6 +46,7 @@ class _KelolaGuruPageState extends State<KelolaGuruPage> {
 
   static const Color purple = Color(0xFF6C5CE7);
   static const Color lightPurple = Color(0xFFEDEBFF);
+  static const Color darkPurple = Color(0xFF2D3142);
   static const Color background = Color(0xFFF8F9FE);
 
   @override
@@ -85,12 +86,14 @@ class _KelolaGuruPageState extends State<KelolaGuruPage> {
   // MENGHAPUS DATA GURU
   // ==========================================
 
-  Future<void> _hapusGuru(dynamic id, String nama) async {
+  Future<void> _hapusGuru(dynamic id, String nama, {dynamic userId}) async {
     if (id == null) return;
 
     final konfirmasi = await showDialog<bool>(
       context: context,
+      barrierDismissible: false,
       builder: (ctx) => AlertDialog(
+        backgroundColor: Colors.white,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(18),
         ),
@@ -99,6 +102,7 @@ class _KelolaGuruPageState extends State<KelolaGuruPage> {
           style: TextStyle(
             fontWeight: FontWeight.bold,
             fontSize: 16,
+            color: darkPurple,
           ),
         ),
         content: Text(
@@ -108,12 +112,15 @@ class _KelolaGuruPageState extends State<KelolaGuruPage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Batal'),
+            child: const Text('Batal', style: TextStyle(color: Colors.grey)),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.red,
               foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
             ),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Hapus'),
@@ -125,15 +132,55 @@ class _KelolaGuruPageState extends State<KelolaGuruPage> {
     if (konfirmasi != true) return;
 
     try {
-      // 1. Lepaskan relasi di jadwal_kegiatan jika guru ini ditugaskan
+      // 1. Bersihkan relasi di tabel penilaian terlebih dahulu
+      try {
+        await supabase
+            .from('penilaian')
+            .delete()
+            .eq('id_guru', id);
+      } catch (_) {}
+
+      if (userId != null && userId.toString().isNotEmpty) {
+        try {
+          await supabase
+              .from('penilaian')
+              .delete()
+              .eq('id_guru', userId.toString());
+        } catch (_) {}
+      }
+
+      // 2. Lepaskan relasi di tabel jadwal_kegiatan jika guru ini ditugaskan
       try {
         await supabase
             .from('jadwal_kegiatan')
             .update({'id_guru': null})
             .eq('id_guru', id);
-      } catch (_) {}
+      } catch (_) {
+        try {
+          await supabase
+              .from('jadwal_kegiatan')
+              .delete()
+              .eq('id_guru', id);
+        } catch (_) {}
+      }
 
-      // 2. Hapus data guru (mendukung kolom id_guru atau id)
+      if (userId != null && userId.toString().isNotEmpty) {
+        try {
+          await supabase
+              .from('jadwal_kegiatan')
+              .update({'id_guru': null})
+              .eq('id_guru', userId.toString());
+        } catch (_) {
+          try {
+            await supabase
+                .from('jadwal_kegiatan')
+                .delete()
+                .eq('id_guru', userId.toString());
+          } catch (_) {}
+        }
+      }
+
+      // 3. Hapus data guru dari tabel guru (mendukung kolom id_guru atau id)
       try {
         await supabase
             .from('guru')
@@ -148,10 +195,69 @@ class _KelolaGuruPageState extends State<KelolaGuruPage> {
 
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Guru $nama berhasil dihapus'),
-          backgroundColor: Colors.green,
+      // Pop-up kedua: Centang hijau "Penghapusan Berhasil"
+      await showDialog(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          backgroundColor: Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const SizedBox(height: 10),
+              Container(
+                width: 64,
+                height: 64,
+                decoration: const BoxDecoration(
+                  color: Color(0xFFE8F5E9),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.check_circle_rounded,
+                  color: Colors.green,
+                  size: 42,
+                ),
+              ),
+              const SizedBox(height: 16),
+              const Text(
+                'Penghapusan Berhasil',
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 16,
+                  color: darkPurple,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Data guru $nama berhasil dihapus.',
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 13, color: Colors.grey),
+              ),
+              const SizedBox(height: 20),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: purple,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                  ),
+                  onPressed: () => Navigator.pop(ctx),
+                  child: const Text(
+                    'OK',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       );
 
@@ -527,6 +633,7 @@ class _KelolaGuruPageState extends State<KelolaGuruPage> {
                       await _hapusGuru(
                         item['id_guru'] ?? item['id'],
                         nama,
+                        userId: item['user_id'],
                       );
                     }
                   },
@@ -589,7 +696,11 @@ class _KelolaGuruPageState extends State<KelolaGuruPage> {
             size: 19,
           ),
           onPressed: () {
-            _hapusGuru(item['id_guru'] ?? item['id'], nama);
+            _hapusGuru(
+              item['id_guru'] ?? item['id'],
+              nama,
+              userId: item['user_id'],
+            );
           },
         ),
       ],
