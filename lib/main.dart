@@ -1,3 +1,4 @@
+
 // ------------------------------------------------------------------
 // FILE UTAMA APLIKASI (ENTRY POINT)
 // Mengatur inisialisasi Supabase, tema global, dan daftar route halaman
@@ -22,6 +23,7 @@ import 'siswa/bakat_saya_page.dart';
 import 'guru/dashboard_guru_page.dart' as guru;
 import 'guru/data_siswa_page.dart';
 import 'guru/detail_bakat_page.dart' as guru_detail;
+import 'guru/detail_jadwal_page.dart' as guru_jadwal;
 import 'guru/penilaian_bakat_page.dart';
 import 'guru/riwayat_kegiatan_page.dart';
 import 'guru/profil_guru_page.dart';
@@ -38,6 +40,7 @@ import 'admin/laporan_page.dart';
 // ------------------------------------------------------------------
 // Inisialisasi awal saat aplikasi pertama kali dijalankan
 // ------------------------------------------------------------------
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
@@ -53,6 +56,7 @@ Future<void> main() async {
 // ------------------------------------------------------------------
 // Root widget: Mengatur konfigurasi tema dan navigasi (routes)
 // ------------------------------------------------------------------
+
 class NiskalaApp extends StatelessWidget {
   const NiskalaApp({super.key});
 
@@ -83,7 +87,8 @@ class NiskalaApp extends StatelessWidget {
         '/daftar_bakat': (context) => const siswa_daftar.DaftarBakatPage(),
         '/detail_bakat': (context) => const siswa_detail.DetailBakatPage(),
         '/tambah_bakat': (context) => const TambahBakatPage(),
-        '/detail_jadwal_siswa': (context) => const siswa_jadwal.DetailJadwalPage(),
+        '/detail_jadwal_siswa': (context) =>
+            const siswa_jadwal.DetailJadwalPage(),
         '/riwayat_bakat': (context) => const BakatSayaPage(),
         '/bakat_saya': (context) => const BakatSayaPage(),
         '/profil_siswa': (context) => const siswa_profil.ProfilSiswaPage(),
@@ -92,20 +97,30 @@ class NiskalaApp extends StatelessWidget {
         '/dashboard_guru': (context) => const guru.DashboardGuruPage(),
         '/data_siswa': (context) => const DataSiswaPage(),
         '/guru_detail': (context) => const guru_detail.DetailBakatGuruPage(),
-        '/detail_bakat_guru': (context) => const guru_detail.DetailBakatGuruPage(),
+        '/detail_bakat_guru': (context) =>
+            const guru_detail.DetailBakatGuruPage(),
         '/penilaian_bakat': (context) => const PenilaianBakatPage(),
         '/riwayat': (context) => const RiwayatKegiatanPage(),
         '/riwayat_kegiatan': (context) => const RiwayatKegiatanPage(),
+
+        // Detail jadwal khusus Guru
+        // ID jadwal dikirim melalui arguments dari halaman sebelumnya.
+        '/detail_jadwal_guru': (context) =>
+            const guru_jadwal.DetailJadwalPage(),
+
         '/profil_guru': (context) => const ProfilGuruPage(),
         '/bidang_keahlian': (context) => const BidangKeahlianPage(),
         '/bidang-keahlian': (context) => const BidangKeahlianPage(),
 
         // --- RUTE ADMIN ---
         '/dashboard_admin': (context) => const DashboardAdminPage(),
-        '/detail_jadwal': (context) => const admin_jadwal.DetailJadwalPage(),
-        '/kelola_siswa': (context) => const KelolaSiswaPage(standalone: true),
+        '/detail_jadwal': (context) =>
+            const admin_jadwal.DetailJadwalPage(),
+        '/kelola_siswa': (context) =>
+            const KelolaSiswaPage(standalone: true),
         '/tambah_siswa': (context) => const TambahSiswaPage(),
-        '/kelola_guru': (context) => const KelolaGuruPage(standalone: true),
+        '/kelola_guru': (context) =>
+            const KelolaGuruPage(standalone: true),
         '/laporan': (context) => const LaporanPage(standalone: true),
       },
     );
