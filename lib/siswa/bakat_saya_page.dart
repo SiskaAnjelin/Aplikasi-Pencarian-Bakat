@@ -406,6 +406,68 @@ class _BakatSayaPageState extends State<BakatSayaPage> {
           );
         },
       ),
+
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Container(
+          height: 58,
+          decoration: BoxDecoration(
+            color: Colors.white,
+            border: Border(
+              top: BorderSide(
+                color: Colors.grey.shade200,
+                width: 1,
+              ),
+            ),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceAround,
+            children: [
+              _buildNavItem(Icons.home_filled, 'Beranda', () {
+                Navigator.pushReplacementNamed(context, '/dashboard_siswa');
+              }, false),
+              _buildNavItem(Icons.search, 'Cari Bakat', () {
+                Navigator.pushReplacementNamed(context, '/daftar_bakat');
+              }, false),
+              _buildNavItem(Icons.history_rounded, 'Riwayat', null, true),
+              _buildNavItem(Icons.person_outline, 'Profil', () {
+                Navigator.pushReplacementNamed(context, '/profil_siswa');
+              }, false),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildNavItem(
+    IconData icon,
+    String label,
+    VoidCallback? onTap,
+    bool active,
+  ) {
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(
+            icon,
+            size: 21,
+            color: active ? purple : Colors.grey.shade400,
+          ),
+          const SizedBox(height: 3),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 9,
+              color: active ? purple : Colors.grey.shade400,
+              fontWeight: active ? FontWeight.w600 : FontWeight.normal,
+            ),
+          ),
+        ],
+      ),
     );
   }
 
