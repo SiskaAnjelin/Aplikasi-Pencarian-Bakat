@@ -19,7 +19,7 @@ class _DashboardSiswaPageState extends State<DashboardSiswaPage> {
   static const Color lightPurple = Color(0xFFB8A5FF);
 
   // Index bottom navigation yang sedang aktif.
-  int _currentIndex = 0;
+  final int _currentIndex = 0;
 
   // Future untuk mengambil data siswa dan data bakat.
   late Future<Map<String, dynamic>?> _dataSiswaFuture;
@@ -104,10 +104,6 @@ class _DashboardSiswaPageState extends State<DashboardSiswaPage> {
   void _onNavTap(int index) {
     if (index == _currentIndex) return;
 
-    setState(() {
-      _currentIndex = index;
-    });
-
     switch (index) {
       case 0:
         break;
@@ -117,7 +113,7 @@ class _DashboardSiswaPageState extends State<DashboardSiswaPage> {
         break;
 
       case 2:
-        Navigator.pushNamed(context, '/riwayat_bakat');
+        Navigator.pushNamed(context, '/detail_jadwal_siswa');
         break;
 
       case 3:
@@ -669,7 +665,7 @@ class _DashboardSiswaPageState extends State<DashboardSiswaPage> {
               children: [
                 _navItem(Icons.home_filled, 'Beranda', 0),
                 _navItem(Icons.library_books_outlined, 'Bakat', 1),
-                _navItem(Icons.history_rounded, 'Riwayat', 2),
+                _navItem(Icons.more_horiz_rounded, 'Detail', 2),
                 _navItem(Icons.person_outline, 'Profil', 3),
               ],
             ),

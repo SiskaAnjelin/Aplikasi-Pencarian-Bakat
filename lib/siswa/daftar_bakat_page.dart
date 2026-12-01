@@ -558,9 +558,9 @@ class _DaftarBakatPageState extends State<DaftarBakatPage> {
               break;
 
             case 2:
-              Navigator.pushReplacementNamed(
+              Navigator.pushNamed(
                 context,
-                '/riwayat_bakat',
+                '/detail_jadwal_siswa',
               );
               break;
 
@@ -818,8 +818,8 @@ class _DaftarBakatPageState extends State<DaftarBakatPage> {
             ),
 
             _navItem(
-              Icons.history_rounded,
-              'Riwayat',
+              Icons.more_horiz_rounded,
+              'Detail',
               2,
             ),
 

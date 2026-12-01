@@ -727,7 +727,7 @@ class _DetailBakatPageState extends State<DetailBakatPage> {
           } else if (index == 1) {
             Navigator.pushReplacementNamed(context, '/daftar_bakat');
           } else if (index == 2) {
-            Navigator.pushReplacementNamed(context, '/detail_jadwal_siswa');
+            Navigator.pushNamed(context, '/detail_jadwal_siswa');
           } else if (index == 3) {
             Navigator.pushReplacementNamed(context, '/profil_siswa');
           }
@@ -744,9 +744,9 @@ class _DetailBakatPageState extends State<DetailBakatPage> {
             label: 'Cari Bakat',
           ),
           BottomNavigationBarItem(
-            icon: Icon(Icons.history_rounded),
-            activeIcon: Icon(Icons.history_rounded),
-            label: 'Riwayat',
+            icon: Icon(Icons.more_horiz_rounded),
+            activeIcon: Icon(Icons.more_horiz_rounded),
+            label: 'Detail',
           ),
           BottomNavigationBarItem(
             icon: Icon(Icons.person_outline),

@@ -426,10 +426,12 @@ class _BakatSayaPageState extends State<BakatSayaPage> {
               _buildNavItem(Icons.home_filled, 'Beranda', () {
                 Navigator.pushReplacementNamed(context, '/dashboard_siswa');
               }, false),
-              _buildNavItem(Icons.search, 'Cari Bakat', () {
+              _buildNavItem(Icons.library_books_outlined, 'Bakat', () {
                 Navigator.pushReplacementNamed(context, '/daftar_bakat');
               }, false),
-              _buildNavItem(Icons.history_rounded, 'Riwayat', null, true),
+              _buildNavItem(Icons.more_horiz_rounded, 'Detail', () {
+                Navigator.pushNamed(context, '/detail_jadwal_siswa');
+              }, false),
               _buildNavItem(Icons.person_outline, 'Profil', () {
                 Navigator.pushReplacementNamed(context, '/profil_siswa');
               }, false),

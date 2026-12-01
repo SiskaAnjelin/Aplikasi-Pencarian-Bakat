@@ -418,12 +418,12 @@ class _ProfilSiswaPageState extends State<ProfilSiswaPage> {
             ),
 
             navItem(
-              Icons.history_rounded,
-              'Riwayat',
+              Icons.more_horiz_rounded,
+              'Detail',
               () {
-                Navigator.pushReplacementNamed(
+                Navigator.pushNamed(
                   context,
-                  '/riwayat_bakat',
+                  '/detail_jadwal_siswa',
                 );
               },
             ),
