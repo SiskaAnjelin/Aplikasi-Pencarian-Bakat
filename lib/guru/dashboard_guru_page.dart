@@ -9,10 +9,6 @@ class DashboardGuruPage extends StatefulWidget {
 }
 
 class _DashboardGuruPageState extends State<DashboardGuruPage> {
-  // ============================================================
-  // WARNA TEMA
-  // ============================================================
-
   static const Color purple = Color(0xFF7062F5);
   static const Color darkPurple = Color(0xFF29264F);
   static const Color yellow = Color(0xFFFFC857);
@@ -26,7 +22,6 @@ class _DashboardGuruPageState extends State<DashboardGuruPage> {
   @override
   void initState() {
     super.initState();
-
     _namaGuruFuture = _ambilNamaGuru();
     _dashboardFuture = _ambilDataDashboard();
   }
@@ -72,231 +67,204 @@ class _DashboardGuruPageState extends State<DashboardGuruPage> {
   }
 
   // ============================================================
+  // 3. AMBIL DATA DASHBOARD
+  // ============================================================
 
-Future<Map<String, dynamic>> _ambilDataDashboard() async {
-  final supabase = Supabase.instance.client;
+  Future<Map<String, dynamic>> _ambilDataDashboard() async {
+    final supabase = Supabase.instance.client;
 
-  try {
-    // ========================================================
-    // AMBIL IDENTITAS GURU YANG SEDANG LOGIN
-    // ========================================================
+    try {
+      final guru = await _ambilIdentitasGuru();
 
-    final guru = await _ambilIdentitasGuru();
-
-    if (guru.isEmpty || guru['id_guru'] == null) {
-      throw Exception('Identitas guru tidak ditemukan.');
-    }
-
-    final String idGuru = guru['id_guru'].toString();
-
-    // ========================================================
-    // AMBIL PENGAJUAN YANG DITUGASKAN KEPADA GURU
-    // ========================================================
-
-    final List<dynamic> dataPengajuan = await supabase
-        .from('pengajuan_bakat')
-        .select(
-          'id_siswa, id_bakat, id_guru, tanggal_pengajuan',
-        )
-        .eq('id_guru', idGuru)
-        .order('tanggal_pengajuan', ascending: false);
-
-    // ========================================================
-    // KUMPULKAN ID SISWA DAN ID BAKAT
-    // ========================================================
-
-    final Set<String> idSiswaSet = {};
-    final Set<String> idBakatSet = {};
-
-    for (final item in dataPengajuan) {
-      final idSiswa = item['id_siswa']?.toString();
-      final idBakat = item['id_bakat']?.toString();
-
-      if (idSiswa != null && idSiswa.isNotEmpty) {
-        idSiswaSet.add(idSiswa);
+      if (guru.isEmpty || guru['id_guru'] == null) {
+        throw Exception('Identitas guru tidak ditemukan.');
       }
 
-      if (idBakat != null && idBakat.isNotEmpty) {
-        idBakatSet.add(idBakat);
-      }
-    }
+      final String idGuru = guru['id_guru'].toString();
 
-    // ========================================================
-    // AMBIL DATA SISWA
-    // ========================================================
+      // Ambil pengajuan yang ditugaskan kepada guru.
 
-    List<dynamic> dataSiswa = [];
-
-    if (idSiswaSet.isNotEmpty) {
-      dataSiswa = await supabase
-          .from('siswa')
+      final List<dynamic> dataPengajuan = await supabase
+          .from('pengajuan_bakat')
           .select(
-            'id_siswa, nama_siswa, kelas, foto_profil',
+            'id_siswa, id_bakat, id_guru, tanggal_pengajuan',
           )
-          .inFilter(
-            'id_siswa',
-            idSiswaSet.toList(),
-          );
+          .eq('id_guru', idGuru)
+          .order('tanggal_pengajuan', ascending: false);
+
+      // Kumpulkan ID siswa dan ID bakat.
+
+      final Set<String> idSiswaSet = {};
+      final Set<String> idBakatSet = {};
+
+      for (final item in dataPengajuan) {
+        final idSiswa = item['id_siswa']?.toString();
+        final idBakat = item['id_bakat']?.toString();
+
+        if (idSiswa != null && idSiswa.isNotEmpty) {
+          idSiswaSet.add(idSiswa);
+        }
+
+        if (idBakat != null && idBakat.isNotEmpty) {
+          idBakatSet.add(idBakat);
+        }
+      }
+
+      // Ambil data siswa.
+
+      List<dynamic> dataSiswa = [];
+
+      if (idSiswaSet.isNotEmpty) {
+        dataSiswa = await supabase
+            .from('siswa')
+            .select(
+              'id_siswa, nama_siswa, kelas, foto_profil',
+            )
+            .inFilter(
+              'id_siswa',
+              idSiswaSet.toList(),
+            );
+      }
+
+      // Ambil data bakat.
+
+      List<dynamic> dataBakat = [];
+
+      if (idBakatSet.isNotEmpty) {
+        dataBakat = await supabase
+            .from('bakat')
+            .select(
+              'id_bakat, nama_bakat',
+            )
+            .inFilter(
+              'id_bakat',
+              idBakatSet.toList(),
+            );
+      }
+
+      // Mapping data siswa.
+
+      final Map<String, Map<String, dynamic>> siswaMap = {};
+
+      for (final item in dataSiswa) {
+        final siswa = Map<String, dynamic>.from(item);
+
+        final id = siswa['id_siswa']?.toString();
+
+        if (id != null && id.isNotEmpty) {
+          siswaMap[id] = siswa;
+        }
+      }
+
+      // Mapping data bakat.
+
+      final Map<String, Map<String, dynamic>> bakatMap = {};
+
+      for (final item in dataBakat) {
+        final bakat = Map<String, dynamic>.from(item);
+
+        final id = bakat['id_bakat']?.toString();
+
+        if (id != null && id.isNotEmpty) {
+          bakatMap[id] = bakat;
+        }
+      }
+
+      // Daftar siswa.
+
+      final List<Map<String, dynamic>> daftarSiswa = [];
+
+      for (final idSiswa in idSiswaSet) {
+        final siswa = siswaMap[idSiswa];
+
+        if (siswa != null) {
+          daftarSiswa.add(siswa);
+        }
+      }
+
+      // Daftar bakat.
+
+      final List<Map<String, dynamic>> daftarBakat = [];
+
+      for (final idBakat in idBakatSet) {
+        final bakat = bakatMap[idBakat];
+
+        if (bakat != null) {
+          daftarBakat.add(bakat);
+        }
+      }
+
+      // Potensi terbaru.
+      // Satu siswa hanya ditampilkan satu kali.
+
+      final List<Map<String, dynamic>> potensiTerbaru = [];
+
+      final Set<String> siswaSudahDitampilkan = {};
+
+      for (final pengajuan in dataPengajuan) {
+        final idSiswa = pengajuan['id_siswa']?.toString();
+        final idBakat = pengajuan['id_bakat']?.toString();
+
+        if (idSiswa == null ||
+            idSiswa.isEmpty ||
+            idBakat == null ||
+            idBakat.isEmpty) {
+          continue;
+        }
+
+        if (siswaSudahDitampilkan.contains(idSiswa)) {
+          continue;
+        }
+
+        final siswa = siswaMap[idSiswa];
+        final bakat = bakatMap[idBakat];
+
+        if (siswa == null || bakat == null) {
+          continue;
+        }
+
+        siswaSudahDitampilkan.add(idSiswa);
+
+        potensiTerbaru.add({
+          'id_siswa': siswa['id_siswa'],
+          'nama_siswa': siswa['nama_siswa'] ?? '-',
+          'kelas': siswa['kelas'] ?? '-',
+          'foto_profil': siswa['foto_profil'],
+          'nama_bakat': bakat['nama_bakat'] ?? '-',
+        });
+
+        if (potensiTerbaru.length == 3) {
+          break;
+        }
+      }
+
+      // Ambil kegiatan guru dari Supabase.
+
+      final List<dynamic> dataKegiatan = await supabase
+          .from('jadwal_kegiatan')
+          .select('id_jadwal')
+          .eq('id_guru', idGuru);
+
+      // Kembalikan data dashboard.
+
+      return {
+        'totalSiswa': daftarSiswa.length,
+        'totalBakat': daftarBakat.length,
+        'totalKegiatan': dataKegiatan.length,
+        'daftarSiswa': daftarSiswa,
+        'daftarBakat': daftarBakat,
+        'potensiTerbaru': potensiTerbaru,
+      };
+    } catch (e, stackTrace) {
+      print('================================');
+      print('GAGAL MENGAMBIL DATA DASHBOARD');
+      print('Error: $e');
+      print('StackTrace: $stackTrace');
+      print('================================');
+
+      rethrow;
     }
-
-    // ========================================================
-    // AMBIL DATA BAKAT
-    // ========================================================
-
-    List<dynamic> dataBakat = [];
-
-    if (idBakatSet.isNotEmpty) {
-      dataBakat = await supabase
-          .from('bakat')
-          .select(
-            'id_bakat, nama_bakat',
-          )
-          .inFilter(
-            'id_bakat',
-            idBakatSet.toList(),
-          );
-    }
-
-    // ========================================================
-    // MAPPING DATA SISWA
-    // ========================================================
-
-    final Map<String, Map<String, dynamic>> siswaMap = {};
-
-    for (final item in dataSiswa) {
-      final siswa = Map<String, dynamic>.from(item);
-
-      final id = siswa['id_siswa']?.toString();
-
-      if (id != null && id.isNotEmpty) {
-        siswaMap[id] = siswa;
-      }
-    }
-
-    // ========================================================
-    // MAPPING DATA BAKAT
-    // ========================================================
-
-    final Map<String, Map<String, dynamic>> bakatMap = {};
-
-    for (final item in dataBakat) {
-      final bakat = Map<String, dynamic>.from(item);
-
-      final id = bakat['id_bakat']?.toString();
-
-      if (id != null && id.isNotEmpty) {
-        bakatMap[id] = bakat;
-      }
-    }
-
-    // ========================================================
-    // DAFTAR SISWA UNTUK DIALOG TOTAL SISWA
-    // ========================================================
-
-    final List<Map<String, dynamic>> daftarSiswa = [];
-
-    for (final idSiswa in idSiswaSet) {
-      final siswa = siswaMap[idSiswa];
-
-      if (siswa != null) {
-        daftarSiswa.add(siswa);
-      }
-    }
-
-    // ========================================================
-    // DAFTAR BAKAT UNTUK DIALOG BAKAT AKTIF
-    // ========================================================
-
-    final List<Map<String, dynamic>> daftarBakat = [];
-
-    for (final idBakat in idBakatSet) {
-      final bakat = bakatMap[idBakat];
-
-      if (bakat != null) {
-        daftarBakat.add(bakat);
-      }
-    }
-
-    // ========================================================
-    // POTENSI TERBARU
-    // SATU SISWA HANYA DITAMPILKAN SATU KALI
-    // ========================================================
-
-    final List<Map<String, dynamic>> potensiTerbaru = [];
-
-    final Set<String> siswaSudahDitampilkan = {};
-
-    for (final pengajuan in dataPengajuan) {
-      final idSiswa = pengajuan['id_siswa']?.toString();
-      final idBakat = pengajuan['id_bakat']?.toString();
-
-      if (idSiswa == null ||
-          idSiswa.isEmpty ||
-          idBakat == null ||
-          idBakat.isEmpty) {
-        continue;
-      }
-
-      // Hindari siswa yang sama muncul berulang kali.
-      if (siswaSudahDitampilkan.contains(idSiswa)) {
-        continue;
-      }
-
-      final siswa = siswaMap[idSiswa];
-      final bakat = bakatMap[idBakat];
-
-      if (siswa == null || bakat == null) {
-        continue;
-      }
-
-      siswaSudahDitampilkan.add(idSiswa);
-
-      potensiTerbaru.add({
-        'id_siswa': siswa['id_siswa'],
-        'nama_siswa': siswa['nama_siswa'] ?? '-',
-        'kelas': siswa['kelas'] ?? '-',
-        'foto_profil': siswa['foto_profil'],
-        'nama_bakat': bakat['nama_bakat'] ?? '-',
-      });
-
-      // Maksimal 3 siswa terbaru.
-      if (potensiTerbaru.length == 3) {
-        break;
-      }
-    }
-
-    // ========================================================
-    // AMBIL KEGIATAN GURU
-    // ========================================================
-
-    final List<dynamic> dataKegiatan = await supabase
-        .from('jadwal_kegiatan')
-        .select('id_jadwal')
-        .eq('id_guru', idGuru);
-
-    // ========================================================
-    // KEMBALIKAN DATA DASHBOARD
-    // ========================================================
-
-    return {
-      'totalSiswa': daftarSiswa.length,
-      'totalBakat': daftarBakat.length,
-      'totalKegiatan': dataKegiatan.length,
-
-      'daftarSiswa': daftarSiswa,
-      'daftarBakat': daftarBakat,
-      'potensiTerbaru': potensiTerbaru,
-    };
-  } catch (e, stackTrace) {
-    print('================================');
-    print('GAGAL MENGAMBIL DATA DASHBOARD');
-    print('Error: $e');
-    print('StackTrace: $stackTrace');
-    print('================================');
-
-    rethrow;
   }
-}
 
   // ============================================================
   // 4. REFRESH DASHBOARD
@@ -337,15 +305,19 @@ Future<Map<String, dynamic>> _ambilDataDashboard() async {
     switch (index) {
       case 0:
         break;
+
       case 1:
         Navigator.pushNamed(context, '/data_siswa');
         break;
+
       case 2:
         Navigator.pushNamed(context, '/riwayat');
         break;
+
       case 3:
         Navigator.pushNamed(context, '/penilaian_bakat');
         break;
+
       case 4:
         Navigator.pushNamed(context, '/profil_guru');
         break;
@@ -370,6 +342,7 @@ Future<Map<String, dynamic>> _ambilDataDashboard() async {
             ),
           ),
         ),
+
         IconButton(
           onPressed: _refreshDashboard,
           icon: const Icon(
@@ -399,6 +372,7 @@ Future<Map<String, dynamic>> _ambilDataDashboard() async {
             color: Colors.grey,
           ),
         ),
+
         const SizedBox(height: 4),
 
         FutureBuilder<String>(
@@ -552,7 +526,9 @@ Future<Map<String, dynamic>> _ambilDataDashboard() async {
                                               fontSize: 13,
                                             ),
                                           ),
+
                                           const SizedBox(height: 4),
+
                                           Text(
                                             kelas,
                                             style: const TextStyle(
@@ -731,84 +707,17 @@ Future<Map<String, dynamic>> _ambilDataDashboard() async {
   }
 
   // ============================================================
-  // 10. DIALOG KEGIATAN
+  // 10. BUKA RIWAYAT KEGIATAN
   // ============================================================
 
-  void _showDialogKegiatan(int totalKegiatan) {
-    showDialog(
-      context: context,
-      builder: (context) {
-        return Dialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.all(22),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(
-                  Icons.calendar_month_outlined,
-                  color: lightPurple,
-                  size: 38,
-                ),
+  Future<void> _bukaRiwayatKegiatan() async {
+    await Navigator.pushNamed(context, '/riwayat');
 
-                const SizedBox(height: 12),
+    // Refresh dashboard setelah kembali dari halaman riwayat.
 
-                const Text(
-                  'Kegiatan',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: darkPurple,
-                  ),
-                ),
+    if (!mounted) return;
 
-                const SizedBox(height: 12),
-
-                Text(
-                  'Total kegiatan: $totalKegiatan',
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: darkPurple,
-                  ),
-                ),
-
-                const SizedBox(height: 12),
-
-                const Text(
-                  'Data kegiatan belum dihubungkan dengan tabel kegiatan di Supabase.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 12,
-                    height: 1.5,
-                    color: Colors.grey,
-                  ),
-                ),
-
-                const SizedBox(height: 20),
-
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton(
-                    onPressed: () => Navigator.pop(context),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: purple,
-                      foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                    child: const Text('Tutup'),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
+    await _refreshDashboard();
   }
 
   // ============================================================
@@ -893,7 +802,6 @@ Future<Map<String, dynamic>> _ambilDataDashboard() async {
   ) {
     return Row(
       children: [
-        // Total siswa bisa diklik
         Expanded(
           child: _statCard(
             Icons.people_alt_outlined,
@@ -906,7 +814,6 @@ Future<Map<String, dynamic>> _ambilDataDashboard() async {
 
         const SizedBox(width: 10),
 
-        // Bakat aktif bisa diklik
         Expanded(
           child: _statCard(
             Icons.star_outline,
@@ -919,14 +826,15 @@ Future<Map<String, dynamic>> _ambilDataDashboard() async {
 
         const SizedBox(width: 10),
 
-        // Kegiatan bisa diklik
+        // KLIK KEGIATAN LANGSUNG MEMBUKA RIWAYAT
+
         Expanded(
           child: _statCard(
             Icons.calendar_month_outlined,
             totalKegiatan.toString(),
             'Kegiatan',
             lightPurple,
-            () => _showDialogKegiatan(totalKegiatan),
+            _bukaRiwayatKegiatan,
           ),
         ),
       ],

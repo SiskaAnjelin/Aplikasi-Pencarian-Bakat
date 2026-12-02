@@ -1,9 +1,6 @@
+
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-
-// ======================================================
-// HALAMAN PENILAIAN BAKAT
-// ======================================================
 
 class PenilaianBakatPage extends StatefulWidget {
   final String? idSiswa;
@@ -44,59 +41,141 @@ class _PenilaianBakatPageState extends State<PenilaianBakatPage> {
     dataFuture = ambilData();
   }
 
-  // ======================================================
-  // AMBIL DATA SUPABASE
-  // ======================================================
+  // MENGAMBIL DATA PENGAJUAN KHUSUS GURU YANG LOGIN
 
   Future<List<Map<String, dynamic>>> ambilData() async {
-    final pengajuan = widget.idSiswa != null
-        ? await supabase
-            .from('pengajuan_bakat')
-            .select()
-            .eq('id_siswa', widget.idSiswa!)
-            .order('tanggal_pengajuan', ascending: false)
-        : await supabase
-            .from('pengajuan_bakat')
-            .select()
-            .order('tanggal_pengajuan', ascending: false);
+    final user = supabase.auth.currentUser;
+
+    if (user == null) {
+      throw Exception('Pengguna belum login.');
+    }
+
+    // Cari identitas guru berdasarkan akun yang sedang login.
+    final guru = await supabase
+        .from('guru')
+        .select('id_guru')
+        .eq('user_id', user.id)
+        .maybeSingle();
+
+    if (guru == null || guru['id_guru'] == null) {
+      throw Exception('Data guru tidak ditemukan.');
+    }
+
+    final String idGuru = guru['id_guru'].toString();
+
+    // Ambil pengajuan yang ditugaskan kepada guru ini saja.
+    var query = supabase
+        .from('pengajuan_bakat')
+        .select()
+        .eq('id_guru', idGuru);
+
+    // Jika halaman dibuka untuk siswa tertentu,
+    // tampilkan pengajuan siswa tersebut saja.
+    if (widget.idSiswa != null &&
+        widget.idSiswa!.isNotEmpty) {
+      query = query.eq('id_siswa', widget.idSiswa!);
+    }
+
+    final pengajuan = await query.order(
+      'tanggal_pengajuan',
+      ascending: false,
+    );
 
     if (pengajuan.isEmpty) return [];
 
+    // Kumpulkan ID siswa dan bakat.
+    final Set<String> idSiswaSet = {};
+    final Set<String> idBakatSet = {};
+
+    for (final item in pengajuan) {
+      final idSiswa = item['id_siswa']?.toString();
+      final idBakat = item['id_bakat']?.toString();
+
+      if (idSiswa != null && idSiswa.isNotEmpty) {
+        idSiswaSet.add(idSiswa);
+      }
+
+      if (idBakat != null && idBakat.isNotEmpty) {
+        idBakatSet.add(idBakat);
+      }
+    }
+
+    if (idSiswaSet.isEmpty || idBakatSet.isEmpty) {
+      return [];
+    }
+
+    // Ambil data siswa yang ID-nya sesuai pengajuan.
     final siswa = await supabase
         .from('siswa')
-        .select('id_siswa, nama_siswa, kelas, foto_profil');
+        .select('id_siswa, nama_siswa, kelas, foto_profil')
+        .inFilter('id_siswa', idSiswaSet.toList());
 
+    // Ambil data bakat yang ID-nya sesuai pengajuan.
     final bakat = await supabase
         .from('bakat')
-        .select('id_bakat, nama_bakat, kategori');
+        .select('id_bakat, nama_bakat, kategori')
+        .inFilter('id_bakat', idBakatSet.toList());
 
-    final siswaMap = {
-      for (final item in siswa)
-        item['id_siswa'].toString(): item,
-    };
+    // Buat mapping data siswa.
+    final Map<String, Map<String, dynamic>> siswaMap = {};
 
-    final bakatMap = {
-      for (final item in bakat)
-        item['id_bakat'].toString(): item,
-    };
+    for (final item in siswa) {
+      final data = Map<String, dynamic>.from(item);
+      final id = data['id_siswa']?.toString();
 
-    return pengajuan.map<Map<String, dynamic>>((item) {
-      final dataSiswa =
-          siswaMap[item['id_siswa'].toString()];
+      if (id != null) {
+        siswaMap[id] = data;
+      }
+    }
 
-      final dataBakat =
-          bakatMap[item['id_bakat'].toString()];
+    // Buat mapping data bakat.
+    final Map<String, Map<String, dynamic>> bakatMap = {};
 
-      return {
-        ...item,
-        'nama_siswa':
-            dataSiswa?['nama_siswa'] ?? 'Siswa tidak ditemukan',
-        'kelas': dataSiswa?['kelas'] ?? '-',
-        'foto_profil': dataSiswa?['foto_profil'],
-        'nama_bakat': dataBakat?['nama_bakat'] ?? '-',
-        'kategori': dataBakat?['kategori'] ?? '-',
-      };
-    }).toList();
+    for (final item in bakat) {
+      final data = Map<String, dynamic>.from(item);
+      final id = data['id_bakat']?.toString();
+
+      if (id != null) {
+        bakatMap[id] = data;
+      }
+    }
+
+    // Gabungkan data pengajuan, siswa, dan bakat.
+    final List<Map<String, dynamic>> hasil = [];
+
+    for (final item in pengajuan) {
+      final dataPengajuan = Map<String, dynamic>.from(item);
+
+      final idSiswa = dataPengajuan['id_siswa']?.toString();
+      final idBakat = dataPengajuan['id_bakat']?.toString();
+
+      if (idSiswa == null || idBakat == null) {
+        continue;
+      }
+
+      final dataSiswa = siswaMap[idSiswa];
+      final dataBakat = bakatMap[idBakat];
+
+      // Jangan tampilkan pengajuan tanpa relasi yang valid.
+      if (dataSiswa == null || dataBakat == null) {
+        debugPrint(
+          'Pengajuan dilewati: siswa atau bakat tidak ditemukan. '
+          'ID siswa: $idSiswa, ID bakat: $idBakat',
+        );
+        continue;
+      }
+
+      hasil.add({
+        ...dataPengajuan,
+        'nama_siswa': dataSiswa['nama_siswa'] ?? '-',
+        'kelas': dataSiswa['kelas'] ?? '-',
+        'foto_profil': dataSiswa['foto_profil'],
+        'nama_bakat': dataBakat['nama_bakat'] ?? '-',
+        'kategori': dataBakat['kategori'] ?? '-',
+      });
+    }
+
+    return hasil;
   }
 
   Future<void> refreshData() async {
@@ -109,9 +188,7 @@ class _PenilaianBakatPageState extends State<PenilaianBakatPage> {
     await futureBaru;
   }
 
-  // ======================================================
   // NORMALISASI STATUS
-  // ======================================================
 
   String normalisasiStatus(dynamic value) {
     final status = value?.toString().toLowerCase().trim() ?? '';
@@ -120,14 +197,18 @@ class _PenilaianBakatPageState extends State<PenilaianBakatPage> {
       case 'pending':
       case 'menunggu':
         return 'menunggu';
+
       case 'diproses':
       case 'dalam proses':
         return 'dalam proses';
+
       case 'diterima':
       case 'disetujui':
         return 'disetujui';
+
       case 'ditolak':
         return 'ditolak';
+
       default:
         return status;
     }
@@ -137,12 +218,16 @@ class _PenilaianBakatPageState extends State<PenilaianBakatPage> {
     switch (normalisasiStatus(status)) {
       case 'menunggu':
         return 'Menunggu';
+
       case 'dalam proses':
         return 'Dalam Proses';
+
       case 'disetujui':
         return 'Disetujui';
+
       case 'ditolak':
         return 'Ditolak';
+
       default:
         return status.isEmpty ? 'Belum ada status' : status;
     }
@@ -152,20 +237,22 @@ class _PenilaianBakatPageState extends State<PenilaianBakatPage> {
     switch (normalisasiStatus(status)) {
       case 'menunggu':
         return Colors.orange;
+
       case 'dalam proses':
         return Colors.blue;
+
       case 'disetujui':
         return Colors.green;
+
       case 'ditolak':
         return Colors.red;
+
       default:
         return Colors.grey;
     }
   }
 
-  // ======================================================
   // FILTER DATA
-  // ======================================================
 
   List<Map<String, dynamic>> filterData(
     List<Map<String, dynamic>> data,
@@ -185,9 +272,7 @@ class _PenilaianBakatPageState extends State<PenilaianBakatPage> {
     }).toList();
   }
 
-  // ======================================================
   // FOTO SISWA
-  // ======================================================
 
   Widget fotoSiswa(String? foto, String nama) {
     final url = foto?.trim() ?? '';
@@ -227,9 +312,7 @@ class _PenilaianBakatPageState extends State<PenilaianBakatPage> {
     );
   }
 
-  // ======================================================
   // TAB STATUS
-  // ======================================================
 
   Widget buildTab(String label, int index) {
     final aktif = selectedTab == index;
@@ -264,9 +347,7 @@ class _PenilaianBakatPageState extends State<PenilaianBakatPage> {
     );
   }
 
-  // ======================================================
-  // BUKA HALAMAN FORM PENILAIAN
-  // ======================================================
+  // BUKA FORM PENILAIAN
 
   void bukaFormPenilaian(Map<String, dynamic> item) {
     Navigator.push(
@@ -279,9 +360,7 @@ class _PenilaianBakatPageState extends State<PenilaianBakatPage> {
     );
   }
 
-  // ======================================================
-  // CARD PENGAJUAN
-  // ======================================================
+  // KARTU PENGAJUAN
 
   Widget buildCard(Map<String, dynamic> item) {
     final nama = item['nama_siswa']?.toString() ?? '-';
@@ -376,9 +455,7 @@ class _PenilaianBakatPageState extends State<PenilaianBakatPage> {
     );
   }
 
-  // ======================================================
-  // BUILD
-  // ======================================================
+  // HALAMAN UTAMA
 
   @override
   Widget build(BuildContext context) {
@@ -611,9 +688,7 @@ class _FormPenilaianPageState extends State<FormPenilaianPage> {
     super.dispose();
   }
 
-  // ======================================================
   // SLIDER PENILAIAN
-  // ======================================================
 
   Widget buildSlider({
     required String judul,
@@ -658,13 +733,7 @@ class _FormPenilaianPageState extends State<FormPenilaianPage> {
     );
   }
 
-  // ======================================================
   // SIMPAN PENILAIAN
-  // ======================================================
-
-  // ======================================================
-  // SIMPAN PENILAIAN KE SUPABASE
-  // ======================================================
 
   Future<void> simpanPenilaian() async {
     if (sedangMenyimpan) return;
@@ -674,11 +743,17 @@ class _FormPenilaianPageState extends State<FormPenilaianPage> {
     final idBakat = data['id_bakat']?.toString();
     final user = supabase.auth.currentUser;
 
-    // Pastikan data relasi dan sesi login tersedia.
-    if (idSiswa == null || idSiswa.isEmpty ||
-        idBakat == null || idBakat.isEmpty || user == null) {
+    if (idSiswa == null ||
+        idSiswa.isEmpty ||
+        idBakat == null ||
+        idBakat.isEmpty ||
+        user == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Data siswa, bakat, atau sesi login tidak ditemukan.')),
+        const SnackBar(
+          content: Text(
+            'Data siswa, bakat, atau sesi login tidak ditemukan.',
+          ),
+        ),
       );
       return;
     }
@@ -686,107 +761,88 @@ class _FormPenilaianPageState extends State<FormPenilaianPage> {
     setState(() => sedangMenyimpan = true);
 
     try {
-      // Mencari ID guru berdasarkan akun pengguna yang login (user_id / email)
-      var hasilGuru = await supabase
+      // Cari ID guru berdasarkan akun yang sedang login.
+      final hasilGuru = await supabase
           .from('guru')
-          .select()
+          .select('id_guru')
           .eq('user_id', user.id)
           .maybeSingle();
 
-      if (hasilGuru == null && user.email != null && user.email!.isNotEmpty) {
-        hasilGuru = await supabase
-            .from('guru')
-            .select()
-            .eq('email', user.email!)
-            .maybeSingle();
+      if (hasilGuru == null || hasilGuru['id_guru'] == null) {
+        throw Exception('Data guru tidak ditemukan.');
       }
 
-      // Fallback jika id_guru langsung sama dengan user.id
-      if (hasilGuru == null) {
-        try {
-          hasilGuru = await supabase
-              .from('guru')
-              .select()
-              .eq('id_guru', user.id)
-              .maybeSingle();
-        } catch (_) {}
+      final idGuru = hasilGuru['id_guru'].toString();
+
+      // Pastikan pengajuan memang milik guru yang login.
+      final pengajuanValid = await supabase
+          .from('pengajuan_bakat')
+          .select('id_siswa')
+          .eq('id_siswa', idSiswa)
+          .eq('id_bakat', idBakat)
+          .eq('id_guru', idGuru)
+          .maybeSingle();
+
+      if (pengajuanValid == null) {
+        throw Exception(
+          'Pengajuan ini bukan tugas guru yang sedang login.',
+        );
       }
 
-      // Ambil id_guru atau id, fallback ke user.id agar tidak pernah null
-      final idGuru = (hasilGuru?['id_guru'] ?? hasilGuru?['id'] ?? user.id).toString();
-
-      // 1. Simpan nilai dan rekomendasi langsung ke tabel pengajuan_bakat
-      try {
-        await supabase
-            .from('pengajuan_bakat')
-            .update({
-              'status': 'Selesai',
-              'rekomendasi': catatanController.text.trim().isEmpty
-                  ? null
-                  : catatanController.text.trim(),
-              'nilai_kreativitas': komposisi.round(),
-              'nilai_teknik': teknik.round(),
-              'nilai_konsistensi': detail.round(),
-              'id_guru': idGuru,
-            })
-            .eq('id_siswa', idSiswa)
-            .eq('id_bakat', idBakat);
-      } catch (ePengajuan) {
-        debugPrint('Catatan update pengajuan_bakat: $ePengajuan');
-      }
-
-      // 2. Masukkan tiga nilai aspek dan catatan ke tabel penilaian (jika tabel penilaian tersedia di Supabase)
-      try {
-        await supabase.from('penilaian').insert({
-          'id_siswa': idSiswa,
-          'id_guru': idGuru,
-          'id_bakat': idBakat,
-          'komposisi_tata_letak': komposisi.round(),
-          'teknik': teknik.round(),
-          'detail_kerapian': detail.round(),
-          'catatan_guru': catatanController.text.trim().isEmpty
-              ? null
-              : catatanController.text.trim(),
-        });
-      } catch (ePenilaian) {
-        debugPrint('Catatan insert penilaian: $ePenilaian');
-        try {
-          final idSiswaInt = int.tryParse(idSiswa.toString());
-          final idBakatInt = int.tryParse(idBakat.toString());
-          final idGuruInt = int.tryParse(idGuru);
-
-          await supabase.from('penilaian').insert({
-            'id_siswa': idSiswaInt ?? idSiswa,
-            'id_guru': idGuruInt ?? idGuru,
-            'id_bakat': idBakatInt ?? idBakat,
-            'komposisi_tata_letak': komposisi.round(),
-            'teknik': teknik.round(),
-            'detail_kerapian': detail.round(),
-            'catatan_guru': catatanController.text.trim().isEmpty
+      // Simpan nilai dan rekomendasi pada pengajuan.
+      await supabase
+          .from('pengajuan_bakat')
+          .update({
+            'status': 'Selesai',
+            'rekomendasi': catatanController.text.trim().isEmpty
                 ? null
                 : catatanController.text.trim(),
-          });
-        } catch (_) {}
-      }
+            'nilai_kreativitas': komposisi.round(),
+            'nilai_teknik': teknik.round(),
+            'nilai_konsistensi': detail.round(),
+          })
+          .eq('id_siswa', idSiswa)
+          .eq('id_bakat', idBakat)
+          .eq('id_guru', idGuru);
+
+      // Simpan detail penilaian.
+      await supabase.from('penilaian').insert({
+        'id_siswa': idSiswa,
+        'id_guru': idGuru,
+        'id_bakat': idBakat,
+        'komposisi_tata_letak': komposisi.round(),
+        'teknik': teknik.round(),
+        'detail_kerapian': detail.round(),
+        'catatan_guru': catatanController.text.trim().isEmpty
+            ? null
+            : catatanController.text.trim(),
+      });
 
       if (!mounted) return;
+
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Penilaian berhasil disimpan!')),
+        const SnackBar(
+          content: Text('Penilaian berhasil disimpan!'),
+        ),
       );
+
       Navigator.pop(context, true);
     } catch (e) {
       if (!mounted) return;
+
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Gagal menyimpan penilaian: $e')),
+        SnackBar(
+          content: Text('Gagal menyimpan penilaian: $e'),
+        ),
       );
     } finally {
-      if (mounted) setState(() => sedangMenyimpan = false);
+      if (mounted) {
+        setState(() => sedangMenyimpan = false);
+      }
     }
   }
 
-  // ======================================================
   // BUILD FORM
-  // ======================================================
 
   @override
   Widget build(BuildContext context) {
@@ -884,7 +940,6 @@ class _FormPenilaianPageState extends State<FormPenilaianPage> {
 
               const SizedBox(height: 24),
 
-              // JUDUL
               const Text(
                 'Aspek Penilaian',
                 style: TextStyle(
@@ -896,7 +951,6 @@ class _FormPenilaianPageState extends State<FormPenilaianPage> {
 
               const SizedBox(height: 16),
 
-              // SLIDER 1
               buildSlider(
                 judul: 'Komposisi & Tata Letak',
                 nilai: komposisi,
@@ -907,7 +961,6 @@ class _FormPenilaianPageState extends State<FormPenilaianPage> {
 
               const SizedBox(height: 12),
 
-              // SLIDER 2
               buildSlider(
                 judul: 'Teknik',
                 nilai: teknik,
@@ -918,7 +971,6 @@ class _FormPenilaianPageState extends State<FormPenilaianPage> {
 
               const SizedBox(height: 12),
 
-              // SLIDER 3
               buildSlider(
                 judul: 'Detail & Kerapian',
                 nilai: detail,
@@ -929,7 +981,6 @@ class _FormPenilaianPageState extends State<FormPenilaianPage> {
 
               const SizedBox(height: 22),
 
-              // CATATAN GURU
               const Text(
                 'Catatan Guru',
                 style: TextStyle(
@@ -976,12 +1027,12 @@ class _FormPenilaianPageState extends State<FormPenilaianPage> {
 
               const SizedBox(height: 24),
 
-              // TOMBOL SIMPAN
               SizedBox(
                 width: double.infinity,
                 height: 48,
                 child: ElevatedButton(
-                  onPressed: sedangMenyimpan ? null : simpanPenilaian,
+                  onPressed:
+                      sedangMenyimpan ? null : simpanPenilaian,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: purple,
                     foregroundColor: Colors.white,
